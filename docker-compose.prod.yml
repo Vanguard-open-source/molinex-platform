@@ -1,6 +1,6 @@
 services:
   api:
-    image: molinex-platform-backend:1.0.0
+    image: molinex-platform-backend:2.0.0
     build:
       context: .
       dockerfile: Dockerfile
