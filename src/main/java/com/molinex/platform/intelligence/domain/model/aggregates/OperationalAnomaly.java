@@ -39,4 +39,3 @@ public class OperationalAnomaly extends AbstractDomainAggregateRoot<OperationalA
     }
     public void onCreated() { registerDomainEvent(new OperationalAnomalyDetected(id.value())); }
 }
-

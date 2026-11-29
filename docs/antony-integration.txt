@@ -65,6 +65,17 @@ o anomalias de otro molino, ni proyecciones para reportes.
 Los mensajes de validacion de assets permanecen legibles en ingles hasta la
 consolidacion i18n de Shared; no se exponen claves de traduccion sin resolver.
 
+Validacion local de esta entrega
+JDK 27.0.1, Spring Boot 4.1.2, Maven Wrapper 3.9.11.
+tools/antony/Verify-Backend.ps1 resuelve Mockito y ejecuta clean verify completo,
+seguido de unittest del receptor; acepta -PythonExecutable para Python externo.
+La suite del repositorio integrado tiene 71 pruebas Java, sin fallos ni omitidas.
+El receptor tiene 2 pruebas Python: autenticacion/recibos/chunked y rechazo de
+token vacio. Las pruebas locales no usan Stripe ni prueban pagos sandbox.
+La diferencia con las 224 pruebas del ZIP corresponde al alcance parcial del
+repositorio de destino y a las integraciones de los otros responsables que
+todavia no estan presentes; no se atribuyen sus pruebas a esta entrega.
+
 Pendiente despues de los contratos del equipo
 1. Comparar otra vez la referencia; integrar solo los archivos pendientes de Antony.
 2. Conectar persistencia tenant, ACL, servicios, politicas y controladores.

@@ -56,7 +56,7 @@ public class MaintenanceRecordsController {
     private final MaintenanceRecordCommandService commands;
 
     @PostMapping
-    @ApiResponse(responseCode = "409", description = "Conflicting stored data or duplicate machine code",
+    @ApiResponse(responseCode = "409", description = "Conflicting stored maintenance data",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
         content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))

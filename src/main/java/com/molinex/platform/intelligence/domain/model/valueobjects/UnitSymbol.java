@@ -5,4 +5,3 @@ public record UnitSymbol(String value) {
         value = value.trim();
     }
 }
-

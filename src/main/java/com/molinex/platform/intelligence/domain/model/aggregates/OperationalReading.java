@@ -23,4 +23,3 @@ public class OperationalReading extends AbstractDomainAggregateRoot<OperationalR
     }
     public void onCreated() { registerDomainEvent(new OperationalReadingRecorded(id.value())); }
 }
-

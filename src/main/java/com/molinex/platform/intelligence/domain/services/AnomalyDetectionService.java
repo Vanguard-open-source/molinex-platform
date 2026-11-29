@@ -9,4 +9,3 @@ public final class AnomalyDetectionService {
         return Optional.of(new OperationalAnomaly(null, reading.getId(), reading.getMeasurement(), rule, Instant.now(), AnomalyStatus.DETECTED));
     }
 }
-

@@ -34,4 +34,3 @@ public class Alert extends AbstractDomainAggregateRoot<Alert> {
     }
     public void onCreated() { registerDomainEvent(new OperationalAlertGenerated(id.value())); }
 }
-
