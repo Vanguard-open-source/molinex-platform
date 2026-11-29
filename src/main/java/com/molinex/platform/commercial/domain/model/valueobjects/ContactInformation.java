@@ -17,9 +17,9 @@ public record ContactInformation(
 ) {
     public ContactInformation {
         if (fullName == null || fullName.isBlank() || fullName.length() > 150)
-            throw new IllegalArgumentException("fullName is required and must fit 150 characters");
+            throw new IllegalArgumentException("validation.contact-information.full-name.invalid");
         if (companyName == null || companyName.isBlank() || companyName.length() > 150)
-            throw new IllegalArgumentException("companyName is required and must fit 150 characters");
-        if (email == null) throw new IllegalArgumentException("email is required");
+            throw new IllegalArgumentException("validation.contact-information.company-name.invalid");
+        if (email == null) throw new IllegalArgumentException("validation.email-address.required");
     }
 }

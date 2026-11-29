@@ -40,10 +40,10 @@ public class CommercialInquiryCommandServiceImpl implements CommercialInquiryCom
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("CommercialInquiry", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("CommercialInquiry", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("CommercialInquiry", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
             return Result.failure(
-                    ApplicationError.unexpected("CommercialInquiry", "The operation could not be confirmed"));
+                    ApplicationError.unexpected("CommercialInquiry", "error.operation-unconfirmed.message"));
         }
     }
 }

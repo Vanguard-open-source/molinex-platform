@@ -13,6 +13,6 @@ public record CommercialInquiryId(
         Long value
 ) {
     public CommercialInquiryId {
-        if (value == null || value <= 0) throw new IllegalArgumentException("CommercialInquiryId must be valid");
+        if (value == null || value <= 0) throw new IllegalArgumentException("validation.commercial-inquiry-id.positive");
     }
 }
