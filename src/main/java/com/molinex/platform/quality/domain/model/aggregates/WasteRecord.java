@@ -23,7 +23,7 @@ public class WasteRecord extends AbstractDomainAggregateRoot<WasteRecord> {
     private Instant recordedAt;
 
     public WasteRecord(WasteRecordId id, ProductionRecordId productionRecordId, Weight quantity, Weight baseWeight,
-            Percentage percentage, Instant recordedAt) {
+            Instant recordedAt) {
         this.id = id;
         if (productionRecordId == null) throw new IllegalArgumentException("productionRecordId is required");
         if (quantity == null) throw new IllegalArgumentException("quantity is required");
@@ -32,7 +32,7 @@ public class WasteRecord extends AbstractDomainAggregateRoot<WasteRecord> {
         if (baseWeight != null &&
                 (!baseWeight.isPositive() || quantity.inKilograms().compareTo(baseWeight.inKilograms()) > 0))
             throw new IllegalArgumentException("baseWeight must be positive and not less than waste");
-        percentage = baseWeight == null ? null : new Percentage(quantity.inKilograms().multiply(new BigDecimal("100"))
+        var percentage = baseWeight == null ? null : new Percentage(quantity.inKilograms().multiply(new BigDecimal("100"))
                 .divide(baseWeight.inKilograms(), 2, RoundingMode.HALF_UP));
         this.productionRecordId = productionRecordId;
         this.quantity = quantity;

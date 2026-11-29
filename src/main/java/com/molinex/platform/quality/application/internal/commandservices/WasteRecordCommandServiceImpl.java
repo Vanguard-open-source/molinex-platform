@@ -26,13 +26,13 @@ public class WasteRecordCommandServiceImpl implements WasteRecordCommandService 
             if ((command.baseWeightValue() == null) != (command.baseWeightUnit() == null)) return Result.failure(
                     ApplicationError.validationError("baseWeight",
                             "Value and unit must both be supplied or both omitted"));
-            if (!production.recordExists(id))
-                return Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()));
             var aggregate = new WasteRecord(null, id,
                     new Weight(command.quantityValue(), command.quantityUnit()),
                     command.baseWeightValue() == null ? null :
-                            new Weight(command.baseWeightValue(), command.baseWeightUnit()), null,
+                            new Weight(command.baseWeightValue(), command.baseWeightUnit()),
                     command.recordedAt());
+            if (!production.recordExists(id))
+                return Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()));
             return Result.success(repository.save(aggregate));
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("WasteRecord", ex.getMessage()));
