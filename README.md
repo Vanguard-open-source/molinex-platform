@@ -29,7 +29,7 @@ rather than an `All in package` test configuration.
 | `SPRING_PROFILES_ACTIVE` | `dev` |
 | `DATABASE_URL` | `localhost` (host only, not a JDBC URL) |
 | `DATABASE_PORT` | Your MySQL port, usually `3306` |
-| `DATABASE_NAME` | `molinex_review` for an independent review database |
+| `DATABASE_NAME` | `molinex-platform` for a fresh local database |
 | `DATABASE_USER` | Your local MySQL user |
 | `DATABASE_PASSWORD` | Your local MySQL password |
 | `JWT_SECRET` | Your private signing key, at least 32 UTF-8 bytes |
@@ -37,7 +37,7 @@ rather than an `All in package` test configuration.
 
 IntelliJ can inherit Windows variables. Values configured explicitly for this run override inherited values.
 The `dev` profile uses Hibernate schema updates; an existing schema with the same host and name shares data.
-This revision changes the ownership schema. Use an empty independent database for local verification;
+This revision changes the ownership schema. Use an empty local database for the first execution;
 see the existing-database upgrade notes below before reusing a populated schema.
 
 Run `MolinexPlatformApplication`, or from a terminal with those variables configured:
@@ -49,7 +49,18 @@ Run `MolinexPlatformApplication`, or from a terminal with those variables config
 Swagger: http://localhost:8080/swagger-ui/index.html  
 OpenAPI: http://localhost:8080/v3/api-docs
 
-The existing `review` profile uses its own `REVIEW_DATABASE_*` variables and port `8081`.
+For a complete containerized local environment, copy `.env.example` to `.env`, replace the local
+password and JWT placeholders, and run:
+
+```powershell
+docker compose -f docker-compose.container-db.yml up -d --build
+```
+
+The Compose project is named `molinex-platform`, the API is exposed on `8080`, and MySQL is exposed
+on `3309` by default to avoid colliding with an installed MySQL server. Override `PORT` or
+`MYSQL_HOST_PORT` in `.env` when those host ports are already in use. The containerized database is
+named `molinex-platform` and remains isolated in its Docker volume.
+
 No passwords, Windows environment dumps or IDE settings are included in this package.
 
 ## Internationalization
@@ -635,11 +646,11 @@ Claimable Stripe sandboxes can issue restricted `rkcs_test_` keys. These are acc
 Register the snapshot webhook in Stripe Workbench, or forward local events using Stripe CLI:
 
 ```text
-stripe listen --events checkout.session.completed,checkout.session.expired,invoice.paid,invoice.payment_failed,customer.subscription.updated,customer.subscription.deleted --forward-to http://localhost:8081/api/v1/payments/stripe/webhook
+stripe listen --events checkout.session.completed,checkout.session.expired,invoice.paid,invoice.payment_failed,customer.subscription.updated,customer.subscription.deleted --forward-to http://localhost:8080/api/v1/payments/stripe/webhook
 ```
 
 Use the signing secret printed by that listener for `STRIPE_WEBHOOK_SECRET`, then restart the application.
-Port 8081 is the review profile's default; use your running API port. Configure snapshot events, not thin
+Use your running API port when overriding the local default. Configure snapshot events, not thin
 notifications. Enable the six event types listed in the command. REST requests to Stripe use the pinned
 version; selecting the same version in Workbench makes the payload format predictable.
 
@@ -706,7 +717,7 @@ verification explicitly supplied the illustrative rules from `intelligence-rules
 
 ## Validation status
 
-The current revision passed `mvnw.cmd -o -B test`: **213 tests, 0 failures, 0 errors, 0 skipped**.
+The current revision passed `mvnw.cmd clean verify`: **224 tests, 0 failures, 0 errors, 0 skipped**.
 This includes ten HTTP-security tests, ten staff-management tests, eleven guide-style i18n tests,
 five HTTP domain-validation i18n tests and the OpenAPI contract checks
 for the explicit Accept-Language parameter on all 69 operations.
