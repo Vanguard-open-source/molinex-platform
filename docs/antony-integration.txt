@@ -45,6 +45,8 @@ IntelligenceMetricsEventHandler, y consolidacion de los contratos REST/i18n.
 IAM / Brayan: filtros JWT, membresia actual del molino y autorizacion de roles;
 el pom actual incluye crypto, pero no los modulos de seguridad de los endpoints
 de la referencia. Los endpoints existentes no acreditan pruebas de 401/403.
+El cuerpo de error es ProblemDetail, pero los controladores actuales producen
+application/json; se documenta ese tipo real hasta consolidar Shared.
 Commercial / responsables: CommercialContextFacade y autorizacion de features
 de suscripcion para AssetSubscriptionAccess e IntelligenceSubscriptionAccess.
 
