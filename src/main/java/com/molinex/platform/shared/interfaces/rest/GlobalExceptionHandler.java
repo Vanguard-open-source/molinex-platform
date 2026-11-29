@@ -15,6 +15,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.text.MessageFormat;
 import java.util.Map;
@@ -72,6 +73,16 @@ public class GlobalExceptionHandler {
                         resolveMessageOrDefault("validation.request.failed", "Request validation failed")
         );
         return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(applicationError);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ProblemDetail> handleResponseStatus(ResponseStatusException ex) {
+        var key = "error.http-" + ex.getStatusCode().value() + ".message";
+        var detail = resolveMessageOrDefault(key, ex.getReason() == null
+                ? "The request could not be completed" : ex.getReason());
+        var problem = ProblemDetail.forStatusAndDetail(ex.getStatusCode(), detail);
+        problem.setProperty("code", "HTTP_" + ex.getStatusCode().value());
+        return ResponseEntity.status(ex.getStatusCode()).headers(ex.getHeaders()).body(problem);
     }
 
     @ExceptionHandler(RuntimeException.class)
