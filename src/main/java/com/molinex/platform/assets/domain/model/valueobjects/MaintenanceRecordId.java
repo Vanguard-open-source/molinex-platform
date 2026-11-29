@@ -13,6 +13,6 @@ public record MaintenanceRecordId(
         Long value
 ) {
     public MaintenanceRecordId {
-        if (value == null || value <= 0) throw new IllegalArgumentException("MaintenanceRecordId must be valid");
+        if (value == null || value <= 0) throw new IllegalArgumentException("validation.maintenance-record-id.positive");
     }
 }

@@ -4,3 +4,4 @@ import java.util.Optional;
 public interface EvaluationCriterionProvider {
     Optional<EvaluationRule> forMeasurement(MachineId machineId, OperationalMeasurement measurement);
 }
+

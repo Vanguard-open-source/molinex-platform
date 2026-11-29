@@ -13,17 +13,12 @@ public final class RawMaterialReceptionPersistenceAssembler {
     private RawMaterialReceptionPersistenceAssembler() {
     }
 
-    public static RawMaterialReceptionPersistenceEntity toEntity(RawMaterialReception reception) {
-        var entity = new RawMaterialReceptionPersistenceEntity();
-        if (reception.getId() != null) {
-            entity.setId(reception.getId().value());
-        }
+    public static void copy(RawMaterialReception reception, RawMaterialReceptionPersistenceEntity entity) {
         entity.setReceivedAt(reception.getReceivedAt());
         entity.setSupplierName(reception.getSupplier().name());
         entity.setOriginDescription(reception.getOrigin().description());
         entity.setQuantityValue(reception.getQuantity().value());
         entity.setQuantityUnit(reception.getQuantity().unit().name());
-        return entity;
     }
 
     public static RawMaterialReception toDomain(RawMaterialReceptionPersistenceEntity entity) {

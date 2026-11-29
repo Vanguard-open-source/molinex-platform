@@ -2,77 +2,50 @@ package com.molinex.platform.shared.interfaces.rest;
 
 import com.molinex.platform.shared.application.result.ApplicationError;
 import com.molinex.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
-import org.jspecify.annotations.NullMarked;
 import org.springframework.context.i18n.LocaleContextHolder;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.*;
 import org.springframework.http.converter.HttpMessageNotReadableException;
-import org.springframework.web.bind.MissingServletRequestParameterException;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.bind.*;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.text.MessageFormat;
 import java.util.Map;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
-/**
- * Global exception handler for REST API.
- * Provides centralized exception handling for the entire application,
- * ensuring all unhandled exceptions are translated to consistent
- * RFC 9457 ProblemDetail HTTP responses.
- */
 @RestControllerAdvice
-@NullMarked
 public class GlobalExceptionHandler {
     private static final String MESSAGES_BASENAME = "messages";
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> handleMethodArgumentNotValid(MethodArgumentNotValidException ex) {
-        var fieldErrors = ex.getBindingResult().getFieldErrors();
-        var validationPrefix = resolveMessageOrDefault("validation.field.prefix", "Field");
-        var errorDetails = fieldErrors.isEmpty()
-                ? resolveMessageOrDefault("validation.request.failed", "Request validation failed")
-                : fieldErrors.stream()
-                .map(error -> "%s %s: %s".formatted(
-                        validationPrefix,
-                        error.getField(),
-                        error.getDefaultMessage()
-                ))
+        var errors = ex.getBindingResult().getFieldErrors();
+        var prefix = resolveMessageOrDefault("validation.field.prefix", "Field");
+        var details = errors.stream()
+                .map(error -> "%s %s: %s".formatted(prefix, error.getField(), error.getDefaultMessage()))
                 .reduce((a, b) -> a + "; " + b)
                 .orElse(resolveMessageOrDefault("validation.request.failed", "Request validation failed"));
-
-        var invalidParams = fieldErrors.stream()
-                .map(err -> Map.of(
-                        "field", err.getField(),
-                        "message", err.getDefaultMessage() != null ? err.getDefaultMessage() : "Invalid value"
-                ))
-                .toList();
-
-        var applicationError = ApplicationError.validationError("request-body", errorDetails);
-        var problemDetail = ProblemDetailFromApplicationErrorAssembler.toProblemDetailFromApplicationError(
-                applicationError);
-        if (!invalidParams.isEmpty()) {
-            problemDetail.setProperty("invalidParams", invalidParams);
-        }
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(problemDetail);
+        var invalidParams = errors.stream().map(error -> Map.of(
+                "field", error.getField(),
+                "message", error.getDefaultMessage() != null ? error.getDefaultMessage()
+                        : resolveMessageOrDefault("validation.value.invalid", "Invalid value"))).toList();
+        var problem = ProblemDetailFromApplicationErrorAssembler.toProblemDetailFromApplicationError(
+                ApplicationError.validationError("request-body", details));
+        if (!invalidParams.isEmpty()) problem.setProperty("invalidParams", invalidParams);
+        return ResponseEntity.badRequest().body(problem);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ProblemDetail> handleIllegalArgumentException(IllegalArgumentException ex) {
-        var applicationError = ApplicationError.validationError(
-                resolveMessageOrDefault("validation.request.argument", "request-argument"),
-                ex.getMessage() != null ? ex.getMessage() :
-                        resolveMessageOrDefault("validation.request.failed", "Request validation failed")
-        );
-        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(applicationError);
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                ApplicationError.validationError("request-argument",
+                        ex.getMessage() != null ? ex.getMessage() : "validation.request.failed"));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -85,48 +58,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(ex.getStatusCode()).headers(ex.getHeaders()).body(problem);
     }
 
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ProblemDetail> handleRuntimeException(RuntimeException ex) {
-        var applicationError = ApplicationError.unexpected(
-                resolveMessageOrDefault("error.unexpected.context", "global-exception-handler"),
-                "The operation could not be confirmed"
-        );
-        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(applicationError);
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ProblemDetail> handleException(Exception ex) {
-        var applicationError = ApplicationError.unexpected(
-                resolveMessageOrDefault("error.unexpected.context", "global-exception-handler"),
-                "The operation could not be confirmed"
-        );
-        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(applicationError);
-    }
-
-    private String resolveMessageOrDefault(String key, String defaultValue, Object... args) {
-        try {
-            var bundle = ResourceBundle.getBundle(MESSAGES_BASENAME, LocaleContextHolder.getLocale());
-            if (!bundle.containsKey(key)) {
-                return defaultValue;
-            }
-            return MessageFormat.format(bundle.getString(key), args);
-        } catch (MissingResourceException ex) {
-            return defaultValue;
-        }
-    }
-
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
             MissingServletRequestParameterException.class})
     public ResponseEntity<ProblemDetail> handleMalformedRequest(Exception ex) {
-        String field = ex instanceof MethodArgumentTypeMismatchException mismatch ? mismatch.getName()
-                : ex instanceof MissingServletRequestParameterException missing ? missing.getParameterName() :
-                "request-body";
-        var detail = "Invalid format or missing value for " + field;
-        if (ex instanceof HttpMessageNotReadableException malformed && malformed.getCause() != null) {
-            detail = "Invalid JSON value: check required fields, number, date and enum formats";
-        }
         return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
-                ApplicationError.validationError(field, detail));
+                ApplicationError.validationError("request", "validation.request.malformed"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
@@ -137,7 +73,48 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ProblemDetail> handleUnsupportedMethod(HttpRequestMethodNotSupportedException ex) {
-        return ResponseEntity.status(405).body(ProblemDetail.forStatusAndDetail(HttpStatus.METHOD_NOT_ALLOWED,
-                "HTTP method is not supported for this resource"));
+        var problem = ProblemDetail.forStatusAndDetail(HttpStatus.METHOD_NOT_ALLOWED,
+                resolveMessageOrDefault("error.http-405.message", "HTTP method is not supported for this resource"));
+        problem.setProperty("code", "HTTP_405");
+        return ResponseEntity.status(405)
+                .allow(ex.getSupportedHttpMethods() == null ? new HttpMethod[0] : ex.getSupportedHttpMethods().toArray(HttpMethod[]::new))
+                .body(problem);
+    }
+
+    @ExceptionHandler({OptimisticLockingFailureException.class, DataIntegrityViolationException.class})
+    public ResponseEntity<ProblemDetail> handleConflict(Exception ex) {
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                ApplicationError.conflict("Resource", "error.persistence-conflict.message"));
+    }
+
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(org.springframework.security.access.AccessDeniedException ex) {
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                new ApplicationError("AUTHORIZATION_ERROR", "You do not have permission to perform this operation."));
+    }
+
+    @ExceptionHandler(org.springframework.security.core.AuthenticationException.class)
+    public ResponseEntity<ProblemDetail> handleAuthentication(org.springframework.security.core.AuthenticationException ex) {
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                new ApplicationError("AUTHENTICATION_REQUIRED", "A valid bearer token is required."));
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ProblemDetail> handleException(Exception ex) {
+        return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
+                ApplicationError.unexpected("global-exception-handler", "error.operation-unconfirmed.message"));
+    }
+
+    private String resolveMessageOrDefault(String key, String fallback, Object... args) {
+        var locale = LocaleContextHolder.getLocale();
+        try {
+            var bundle = ResourceBundle.getBundle(MESSAGES_BASENAME, locale,
+                    ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
+            if (bundle.containsKey(key))
+                return new MessageFormat(bundle.getString(key), locale).format(args);
+        } catch (MissingResourceException ignored) {
+            // Preserve the supplied fallback as described in the guide.
+        }
+        return fallback;
     }
 }

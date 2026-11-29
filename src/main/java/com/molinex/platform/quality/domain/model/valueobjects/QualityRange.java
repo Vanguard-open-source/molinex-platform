@@ -6,7 +6,7 @@ public record QualityRange(
 ) {
     public QualityRange {
         if (minimum == null || maximum == null || minimum.value().compareTo(maximum.value()) > 0)
-            throw new IllegalArgumentException("Expected range must have minimum <= maximum");
+            throw new IllegalArgumentException("validation.quality-range.order");
     }
 
     public boolean contains(Percentage value) {

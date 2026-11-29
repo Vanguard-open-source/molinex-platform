@@ -7,13 +7,13 @@ import java.time.Instant;
 
 
 public record WasteRecordResource(
-        Integer id,
-        Long productionRecordId,
-        BigDecimal quantityValue,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Integer id,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long productionRecordId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="85") BigDecimal quantityValue,
         MeasurementUnit quantityUnit,
-        BigDecimal baseWeightValue,
+        @io.swagger.v3.oas.annotations.media.Schema(example="85") BigDecimal baseWeightValue,
         MeasurementUnit baseWeightUnit,
-        BigDecimal percentage,
-        Instant recordedAt
+        @io.swagger.v3.oas.annotations.media.Schema(example="85") BigDecimal percentage,
+        @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant recordedAt
 ) {
 }

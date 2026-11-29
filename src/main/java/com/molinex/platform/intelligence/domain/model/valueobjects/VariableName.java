@@ -5,3 +5,4 @@ public record VariableName(String value) {
         value = value.trim();
     }
 }
+

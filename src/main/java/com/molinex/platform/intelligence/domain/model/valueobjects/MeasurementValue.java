@@ -6,3 +6,4 @@ public record MeasurementValue(BigDecimal value) {
             throw new IllegalArgumentException("validation.measurement-value.precision");
     }
 }
+

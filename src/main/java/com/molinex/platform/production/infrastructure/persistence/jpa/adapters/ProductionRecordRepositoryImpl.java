@@ -10,6 +10,7 @@ import com.molinex.platform.production.infrastructure.persistence.jpa.repositori
 import com.molinex.platform.production.infrastructure.persistence.jpa.repositories.ProductionRecordPersistenceRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import com.molinex.platform.shared.infrastructure.events.DomainEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -19,11 +20,13 @@ import java.util.Optional;
 @Repository
 public class ProductionRecordRepositoryImpl implements ProductionRecordRepository {
 
+    private final DomainEventPublisher events;
     private final ProductionRecordPersistenceRepository records;
     private final ProductionBatchPersistenceRepository batches;
 
     public ProductionRecordRepositoryImpl(ProductionRecordPersistenceRepository records,
-                                          ProductionBatchPersistenceRepository batches) {
+                                          ProductionBatchPersistenceRepository batches, DomainEventPublisher events) {
+        this.events = events;
         this.records = records;
         this.batches = batches;
     }
@@ -31,11 +34,16 @@ public class ProductionRecordRepositoryImpl implements ProductionRecordRepositor
     @Override
     @Transactional
     public ProductionRecord save(ProductionRecord record) {
+        boolean isNew = record.id() == null;
         var entity = record.id() == null
                 ? new ProductionRecordPersistenceEntity(batches.getReferenceById(record.batchId().value()), record.recordedAt())
                 : records.findById(record.id().value()).orElseThrow();
         ProductionRecordPersistenceAssembler.setDetails(entity, record.details());
-        return ProductionRecordPersistenceAssembler.toDomain(records.saveAndFlush(entity));
+        var saved = records.saveAndFlush(entity);
+        record.assignId(new ProductionRecordId(saved.getId()));
+        if (isNew) record.onCreated();
+        events.publishAndClearEvents(record);
+        return record;
     }
 
     @Override

@@ -4,11 +4,12 @@ import com.molinex.platform.production.domain.model.valueobjects.MaterialOrigin;
 import com.molinex.platform.production.domain.model.valueobjects.RawMaterialReceptionId;
 import com.molinex.platform.production.domain.model.valueobjects.Supplier;
 import com.molinex.platform.productionqualitysharedkernel.domain.model.valueobjects.Weight;
+import com.molinex.platform.production.domain.model.events.RawMaterialReceptionRecorded;
+import com.molinex.platform.shared.domain.model.aggregates.AbstractDomainAggregateRoot;
 
 import java.time.Instant;
-import java.util.Objects;
 
-public class RawMaterialReception {
+public class RawMaterialReception extends AbstractDomainAggregateRoot<RawMaterialReception> {
 
     private RawMaterialReceptionId id;
     private final Instant receivedAt;
@@ -19,10 +20,10 @@ public class RawMaterialReception {
     public RawMaterialReception(RawMaterialReceptionId id, Instant receivedAt, Supplier supplier,
                                 MaterialOrigin origin, Weight quantity) {
         if (receivedAt == null || supplier == null || origin == null || quantity == null) {
-            throw new IllegalArgumentException("Reception date, supplier, origin and weight are required");
+            throw new IllegalArgumentException("validation.raw-material-reception.required-fields");
         }
         if (quantity.value().signum() <= 0) {
-            throw new IllegalArgumentException("Reception weight must be positive");
+            throw new IllegalArgumentException("validation.raw-material-reception.weight.positive");
         }
         this.id = id;
         this.receivedAt = receivedAt;
@@ -33,9 +34,14 @@ public class RawMaterialReception {
 
     public void assignId(RawMaterialReceptionId id) {
         if (this.id != null && !this.id.equals(id)) {
-            throw new IllegalArgumentException("Identity cannot change");
+            throw new IllegalArgumentException("validation.identity.immutable");
         }
-        this.id = Objects.requireNonNull(id);
+        if (id == null) throw new IllegalArgumentException("validation.identity.required"); this.id = id;
+    }
+
+    public void onCreated() {
+        if (id == null) throw new IllegalStateException("validation.identity.required");
+        registerDomainEvent(new RawMaterialReceptionRecorded(id.value()));
     }
 
     public RawMaterialReceptionId getId() {

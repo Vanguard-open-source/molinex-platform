@@ -22,18 +22,18 @@ public class QualityAssessmentCommandServiceImpl implements QualityAssessmentCom
     public Result<QualityAssessment, ApplicationError> handle(RecordQualityResultsCommand command) {
         try {
             var id = new ProductionRecordId(command.productionRecordId());
-            var aggregate = new QualityAssessment(null, id,
-                    command.measurements(), command.assessedAt());
             if (!production.recordExists(id))
                 return Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()));
+            var aggregate = new QualityAssessment(null, id,
+                    command.measurements(), command.assessedAt());
             return Result.success(repository.save(aggregate));
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("QualityAssessment", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("QualityAssessment", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("QualityAssessment", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
             return Result.failure(
-                    ApplicationError.unexpected("QualityAssessment", "The operation could not be confirmed"));
+                    ApplicationError.unexpected("QualityAssessment", "error.operation-unconfirmed.message"));
         }
     }
 }

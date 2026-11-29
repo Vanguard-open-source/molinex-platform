@@ -10,50 +10,54 @@ import com.molinex.platform.production.domain.model.valueobjects.RawMaterialRece
 import com.molinex.platform.production.domain.repositories.ProductionBatchRepository;
 import com.molinex.platform.production.domain.repositories.RawMaterialReceptionRepository;
 import com.molinex.platform.shared.application.result.ApplicationError;
-import com.molinex.platform.shared.application.result.ErrorType;
 import com.molinex.platform.shared.application.result.Result;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
-public final class ProductionCommandServiceImpl implements ProductionCommandService {
+@Service
+public class ProductionCommandServiceImpl implements ProductionCommandService {
+    private final RawMaterialReceptionRepository receptions;
+    private final ProductionBatchRepository batches;
+    private final TransactionTemplate transactions;
 
-    private final RawMaterialReceptionRepository receptionRepository;
-    private final ProductionBatchRepository batchRepository;
-
-    public ProductionCommandServiceImpl(RawMaterialReceptionRepository receptionRepository,
-                                        ProductionBatchRepository batchRepository) {
-        this.receptionRepository = receptionRepository;
-        this.batchRepository = batchRepository;
+    public ProductionCommandServiceImpl(RawMaterialReceptionRepository receptions,
+            ProductionBatchRepository batches, TransactionTemplate transactions) {
+        this.receptions = receptions;
+        this.batches = batches;
+        this.transactions = transactions;
     }
 
     @Override
     public Result<ProductionBatchId, ApplicationError> handle(RegisterProductionBatchCommand command) {
-        if (command.code() == null || command.code().isBlank()) {
-            return validationFailure("code", "Batch code is required");
-        }
-        if (command.receptionId() == null || command.receptionId() <= 0) {
-            return validationFailure("receptionId", "Reception ID must be positive");
-        }
-        if (command.registeredAt() == null) {
-            return validationFailure("registeredAt", "Registration date is required");
-        }
+        if (command == null) return invalid("command", "validation.production-batch.command.required");
+        if (command.code() == null || command.code().isBlank()) return invalid("code", "validation.batch-code.required");
+        if (command.code().length() > 50) return invalid("code", "validation.batch-code.length");
+        if (command.receptionId() == null || command.receptionId() <= 0)
+            return invalid("receptionId", "validation.raw-material-reception-id.positive");
+        if (command.registeredAt() == null)
+            return invalid("registeredAt", "validation.production-batch.registered-at.required");
 
-        var receptionId = new RawMaterialReceptionId(command.receptionId());
-        if (!receptionRepository.existsById(receptionId)) {
-            return Result.failure(new ApplicationError(
-                    "reception-not-found", "Raw material reception does not exist", ErrorType.NOT_FOUND));
+        try {
+            return transactions.execute(status -> register(command));
+        } catch (DataIntegrityViolationException exception) {
+            return Result.failure(ApplicationError.conflict("ProductionBatch", "error.production-batch-data-conflict.message"));
         }
-
-        var code = new BatchCode(command.code());
-        if (batchRepository.existsByCode(code)) {
-            return Result.failure(new ApplicationError(
-                    "batch-code-conflict", "Batch code already exists", ErrorType.CONFLICT));
-        }
-
-        var batch = ProductionBatch.register(
-                code, receptionId, new BatchRegistrationDateTime(command.registeredAt()));
-        return Result.success(batchRepository.save(batch).id());
     }
 
-    private Result<ProductionBatchId, ApplicationError> validationFailure(String field, String message) {
-        return Result.failure(new ApplicationError(field, message, ErrorType.VALIDATION));
+    private Result<ProductionBatchId, ApplicationError> register(RegisterProductionBatchCommand command) {
+        var receptionId = new RawMaterialReceptionId(command.receptionId());
+        if (!receptions.existsById(receptionId))
+            return Result.failure(ApplicationError.notFound("RawMaterialReception", receptionId.value().toString()));
+        var code = new BatchCode(command.code());
+        if (batches.existsByCode(code))
+            return Result.failure(ApplicationError.conflict("ProductionBatch", "error.production-batch-code-conflict.message"));
+        var batch = ProductionBatch.register(code, receptionId, new BatchRegistrationDateTime(command.registeredAt()));
+        var saved = batches.save(batch);
+        return Result.success(saved.id());
+    }
+
+    private Result<ProductionBatchId, ApplicationError> invalid(String field, String key) {
+        return Result.failure(ApplicationError.validationError(field, key));
     }
 }

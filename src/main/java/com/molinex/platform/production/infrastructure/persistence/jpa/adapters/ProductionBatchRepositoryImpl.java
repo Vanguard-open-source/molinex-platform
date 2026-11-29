@@ -10,6 +10,8 @@ import com.molinex.platform.production.infrastructure.persistence.jpa.repositori
 import com.molinex.platform.production.infrastructure.persistence.jpa.repositories.RawMaterialReceptionPersistenceRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import com.molinex.platform.shared.infrastructure.events.DomainEventPublisher;
 
 import java.util.List;
 import java.util.Optional;
@@ -17,11 +19,13 @@ import java.util.Optional;
 @Repository
 public class ProductionBatchRepositoryImpl implements ProductionBatchRepository {
 
+    private final DomainEventPublisher events;
     private final ProductionBatchPersistenceRepository batches;
     private final RawMaterialReceptionPersistenceRepository receptions;
 
     public ProductionBatchRepositoryImpl(ProductionBatchPersistenceRepository batches,
-                                         RawMaterialReceptionPersistenceRepository receptions) {
+                                         RawMaterialReceptionPersistenceRepository receptions, DomainEventPublisher events) {
+        this.events = events;
         this.batches = batches;
         this.receptions = receptions;
     }
@@ -32,13 +36,18 @@ public class ProductionBatchRepositoryImpl implements ProductionBatchRepository 
     }
 
     @Override
+    @Transactional
     public ProductionBatch save(ProductionBatch batch) {
         if (batch.id() != null) {
-            throw new IllegalArgumentException("A production batch can only be registered once");
+            throw new IllegalArgumentException("validation.production-batch.registration.once");
         }
         var reception = receptions.getReferenceById(batch.receptionId().value());
         var entity = ProductionBatchPersistenceAssembler.toEntity(batch, reception);
-        return ProductionBatchPersistenceAssembler.toDomain(batches.saveAndFlush(entity));
+        var saved = batches.saveAndFlush(entity);
+        batch.assignId(new ProductionBatchId(saved.getId()));
+        batch.onCreated();
+        events.publishAndClearEvents(batch);
+        return batch;
     }
 
     @Override

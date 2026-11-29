@@ -5,7 +5,7 @@ import com.molinex.platform.quality.domain.model.valueobjects.ProductionRecordId
 import com.molinex.platform.quality.infrastructure.persistence.jpa.converters.PercentagePersistenceConverter;
 import com.molinex.platform.quality.infrastructure.persistence.jpa.converters.ProductionRecordIdPersistenceConverter;
 import com.molinex.platform.quality.infrastructure.persistence.jpa.embeddables.WeightPersistenceEmbeddable;
-import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.AuditableAbstractPersistenceEntity;
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,7 +18,7 @@ import java.time.Instant;
 @Getter
 @Setter
 @NoArgsConstructor
-public class WasteRecordPersistenceEntity extends AuditableAbstractPersistenceEntity {
+public class WasteRecordPersistenceEntity extends MillScopedPersistenceEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;

@@ -25,21 +25,21 @@ public class WasteRecordCommandServiceImpl implements WasteRecordCommandService 
             var id = new ProductionRecordId(command.productionRecordId());
             if ((command.baseWeightValue() == null) != (command.baseWeightUnit() == null)) return Result.failure(
                     ApplicationError.validationError("baseWeight",
-                            "Value and unit must both be supplied or both omitted"));
+                            "validation.waste-record.base-weight.paired"));
+            if (!production.recordExists(id))
+                return Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()));
             var aggregate = new WasteRecord(null, id,
                     new Weight(command.quantityValue(), command.quantityUnit()),
                     command.baseWeightValue() == null ? null :
-                            new Weight(command.baseWeightValue(), command.baseWeightUnit()),
+                            new Weight(command.baseWeightValue(), command.baseWeightUnit()), null,
                     command.recordedAt());
-            if (!production.recordExists(id))
-                return Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()));
             return Result.success(repository.save(aggregate));
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("WasteRecord", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("WasteRecord", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("WasteRecord", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
-            return Result.failure(ApplicationError.unexpected("WasteRecord", "The operation could not be confirmed"));
+            return Result.failure(ApplicationError.unexpected("WasteRecord", "error.operation-unconfirmed.message"));
         }
     }
 }

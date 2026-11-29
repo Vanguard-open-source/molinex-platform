@@ -5,14 +5,14 @@ import java.time.Instant;
 
 
 public record IndicatorResource(
-        String indicator,
-        BigDecimal value,
-        String unit,
+        @io.swagger.v3.oas.annotations.media.Schema(example="YIELD_PERCENTAGE") String indicator,
+        @io.swagger.v3.oas.annotations.media.Schema(example="85") BigDecimal value,
+        @io.swagger.v3.oas.annotations.media.Schema(example="%") String unit,
         boolean available,
-        String reason,
-        String source,
-        Integer sourceId,
-        Long productionRecordId,
-        Instant observedAt
+        @io.swagger.v3.oas.annotations.media.Schema(example="No measurements available") String reason,
+        @io.swagger.v3.oas.annotations.media.Schema(example="QUALITY_ASSESSMENT") String source,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Integer sourceId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long productionRecordId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant observedAt
 ) {
 }

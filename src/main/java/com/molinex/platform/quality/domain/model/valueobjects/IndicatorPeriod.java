@@ -8,7 +8,7 @@ public record IndicatorPeriod(
 ) {
     public IndicatorPeriod {
         if (from != null && to != null && from.isAfter(to))
-            throw new IllegalArgumentException("from must not follow to");
+            throw new IllegalArgumentException("validation.indicator-period.order");
     }
 
     public boolean contains(Instant time) {

@@ -22,7 +22,7 @@ public class RiceCompositionQueryServiceImpl implements RiceCompositionQueryServ
 
     public Result<List<QualityAssessment>, ApplicationError> handle(GetRiceCompositionQuery query) {
         if (query.batchId() == null || query.batchId() <= 0)
-            return Result.failure(ApplicationError.validationError("batchId", "Must be positive"));
+            return Result.failure(ApplicationError.validationError("batchId", "validation.production-batch-id.positive"));
         if (!production.batchExists(query.batchId()))
             return Result.failure(ApplicationError.notFound("ProductionBatch", query.batchId().toString()));
         var records = production.recordIds(query.batchId());

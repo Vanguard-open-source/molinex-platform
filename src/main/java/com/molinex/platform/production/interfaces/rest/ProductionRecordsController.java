@@ -1,9 +1,22 @@
 package com.molinex.platform.production.interfaces.rest;
+import org.springframework.security.access.prepost.PreAuthorize;
 
+import com.molinex.platform.production.domain.model.aggregates.ProductionRecord;
+import com.molinex.platform.production.domain.model.queries.GetProductionProcessesQuery;
+import com.molinex.platform.production.domain.model.queries.GetProductionHistoryQuery;
+import com.molinex.platform.production.domain.model.queries.GetProductionRecordByIdQuery;
+import com.molinex.platform.shared.application.result.Result;
+import com.molinex.platform.shared.application.result.ApplicationError;
+import com.molinex.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
+import org.springframework.http.HttpStatus;
+
+import org.springframework.web.bind.annotation.RequestHeader;
+
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.molinex.platform.production.application.commandservices.ProductionRecordCommandService;
 import com.molinex.platform.production.application.queryservices.ProductionRecordQueryService;
-import com.molinex.platform.production.domain.model.queries.GetProductionHistoryQuery;
-import com.molinex.platform.production.domain.model.queries.GetProductionProcessesQuery;
 import com.molinex.platform.production.interfaces.rest.resources.RecordProductionInformationResource;
 import com.molinex.platform.production.interfaces.rest.resources.UpdateProductionInformationResource;
 import com.molinex.platform.production.interfaces.rest.transform.ProductionRecordAssembler;
@@ -22,7 +35,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.time.Instant;
 
 @RestController
-@RequestMapping("/api/v1/production-records")
+@RequestMapping(value="/api/v1/production-records", produces=org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+@PreAuthorize("hasAnyRole('ADMINISTRATOR', 'OPERATOR') and @productionSubscriptionAccess.productionRecords()")
 public class ProductionRecordsController {
 
     private final ProductionRecordCommandService commands;
@@ -34,57 +48,93 @@ public class ProductionRecordsController {
     }
 
     @PostMapping
-    public ResponseEntity<?> create(@RequestBody RecordProductionInformationResource resource) {
-        var result = commands.handle(ProductionRecordAssembler.toCommand(resource));
-        if (!result.isSuccess()) {
-            return ProductionProblems.from(result.error());
-        }
-        var body = ProductionRecordAssembler.toResource(result.value());
-        var location = ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}")
-                .buildAndExpand(body.id()).toUri();
-        return ResponseEntity.created(location).body(body);
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
+    @ApiResponse(responseCode = "201", description = "Resource created", content = @Content(schema = @Schema(implementation = com.molinex.platform.production.interfaces.rest.resources.ProductionRecordResource.class)))
+    public ResponseEntity<?> create(@jakarta.validation.Valid @RequestBody RecordProductionInformationResource resource,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        var result = commands.handle(ProductionRecordAssembler.toCommand(resource))
+                .flatMap(id -> queries.handle(new GetProductionRecordByIdQuery(id.value()))
+                        .<Result<ProductionRecord, ApplicationError>>map(Result::success)
+                        .orElseGet(() -> Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()))));
+        return ResponseEntityAssembler.toResponseEntityFromResult(result,
+                ProductionRecordAssembler::toResource, HttpStatus.CREATED,
+                record -> ServletUriComponentsBuilder.fromCurrentRequestUri().path("/{id}")
+                        .buildAndExpand(record.id().value()).toUri());
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> update(@PathVariable long id, @RequestBody UpdateProductionInformationResource resource) {
-        var result = commands.handle(ProductionRecordAssembler.toCommand(id, resource));
-        if (!result.isSuccess()) {
-            return ProductionProblems.from(result.error());
-        }
-        return ResponseEntity.ok(ProductionRecordAssembler.toResource(result.value()));
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
+    @ApiResponse(responseCode = "200", description = "Successful operation", content = @Content(schema = @Schema(implementation = com.molinex.platform.production.interfaces.rest.resources.ProductionRecordResource.class)))
+    public ResponseEntity<?> update(@PathVariable long id, @jakarta.validation.Valid @RequestBody UpdateProductionInformationResource resource,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        return ResponseEntityAssembler.toResponseEntityFromResult(
+                commands.handle(ProductionRecordAssembler.toCommand(id, resource)),
+                ProductionRecordAssembler::toResource, HttpStatus.OK);
     }
 
     @GetMapping
-    public ResponseEntity<?> getAll(@RequestParam(required = false) Long batchId) {
-        if (batchId != null && batchId <= 0) {
-            return ProductionProblems.invalid("invalid-batch-id", "Batch ID must be positive");
-        }
-        var records = queries.handle(new GetProductionProcessesQuery(batchId));
-        return ResponseEntity.ok(records.stream().map(ProductionRecordAssembler::toResource).toList());
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
+    @ApiResponse(responseCode = "200", description = "Successful operation", content = @Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @Schema(implementation = com.molinex.platform.production.interfaces.rest.resources.ProductionRecordResource.class))))
+    public ResponseEntity<?> getAll(@RequestParam(required = false) Long batchId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        return ResponseEntity.ok(queries.handle(new GetProductionProcessesQuery(batchId)).stream()
+                .map(ProductionRecordAssembler::toResource).toList());
     }
 
     @GetMapping("/history")
+    @PreAuthorize("hasRole('ADMINISTRATOR') and @productionSubscriptionAccess.traceability()")
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
+    @ApiResponse(responseCode = "200", description = "Successful operation", content = @Content(array = @io.swagger.v3.oas.annotations.media.ArraySchema(schema = @Schema(implementation = com.molinex.platform.production.interfaces.rest.resources.ProductionRecordResource.class))))
     public ResponseEntity<?> history(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to) {
-        GetProductionHistoryQuery query;
-        try {
-            query = new GetProductionHistoryQuery(from, to);
-        } catch (IllegalArgumentException exception) {
-            return ProductionProblems.invalid("invalid-production-period", exception.getMessage());
-        }
-        return ResponseEntity.ok(queries.handle(query).stream().map(ProductionRecordAssembler::toResource).toList());
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        return ResponseEntity.ok(queries.handle(new GetProductionHistoryQuery(from, to)).stream()
+                .map(ProductionRecordAssembler::toResource).toList());
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getById(@PathVariable long id) {
-        if (id <= 0) {
-            return ProductionProblems.invalid("invalid-production-record-id", "Production record ID must be positive");
-        }
-        var record = queries.findById(id);
-        if (record.isEmpty()) {
-            return ProductionProblems.notFound("production-record-not-found", "Production record does not exist");
-        }
-        return ResponseEntity.ok(ProductionRecordAssembler.toResource(record.get()));
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
+    @ApiResponse(responseCode = "200", description = "Successful operation", content = @Content(schema = @Schema(implementation = com.molinex.platform.production.interfaces.rest.resources.ProductionRecordResource.class)))
+    public ResponseEntity<?> getById(@PathVariable long id,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        var result = queries.handle(new GetProductionRecordByIdQuery(id))
+                .<Result<ProductionRecord, ApplicationError>>map(Result::success)
+                .orElseGet(() -> Result.failure(ApplicationError.notFound("ProductionRecord", String.valueOf(id))));
+        return ResponseEntityAssembler.toResponseEntityFromResult(result, ProductionRecordAssembler::toResource, HttpStatus.OK);
     }
 }

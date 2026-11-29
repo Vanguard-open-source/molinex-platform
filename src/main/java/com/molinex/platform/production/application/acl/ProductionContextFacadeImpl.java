@@ -4,6 +4,8 @@ import com.molinex.platform.production.application.queryservices.ProductionBatch
 import com.molinex.platform.production.application.queryservices.ProductionRecordQueryService;
 import com.molinex.platform.production.domain.model.aggregates.ProductionRecord;
 import com.molinex.platform.production.domain.model.queries.GetProductionProcessesQuery;
+import com.molinex.platform.production.domain.model.queries.GetProductionRecordByIdQuery;
+import com.molinex.platform.production.domain.model.queries.GetProductionBatchByIdQuery;
 import com.molinex.platform.production.interfaces.acl.ProductionContextFacade;
 import com.molinex.platform.production.interfaces.acl.ProductionRecordSnapshot;
 import org.springframework.stereotype.Service;
@@ -27,7 +29,7 @@ public class ProductionContextFacadeImpl implements ProductionContextFacade {
         if (id == null || id <= 0) {
             return Optional.empty();
         }
-        return records.findById(id).map(ProductionContextFacadeImpl::snapshot);
+        return records.handle(new GetProductionRecordByIdQuery(id)).map(ProductionContextFacadeImpl::snapshot);
     }
 
     @Override
@@ -38,7 +40,7 @@ public class ProductionContextFacadeImpl implements ProductionContextFacade {
 
     @Override
     public boolean batchExists(Long batchId) {
-        return batchId != null && batchId > 0 && batches.findById(batchId).isPresent();
+        return batchId != null && batchId > 0 && batches.handle(new GetProductionBatchByIdQuery(batchId)).isPresent();
     }
 
     private static ProductionRecordSnapshot snapshot(ProductionRecord record) {

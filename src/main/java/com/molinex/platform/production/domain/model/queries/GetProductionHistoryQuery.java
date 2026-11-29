@@ -6,7 +6,7 @@ public record GetProductionHistoryQuery(Instant from, Instant to) {
 
     public GetProductionHistoryQuery {
         if (from != null && to != null && from.isAfter(to)) {
-            throw new IllegalArgumentException("Start of period must not follow the end");
+            throw new IllegalArgumentException("validation.production-history.period.order");
         }
     }
 }

@@ -14,7 +14,7 @@ public record MachineName(
 ) {
     public MachineName {
         if (value != null && value.length() > 120)
-            throw new IllegalArgumentException("Machine name must not exceed 120 characters");
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("Machine name is required");
+            throw new IllegalArgumentException("validation.machine-name.length");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("validation.machine-name.required");
     }
 }
