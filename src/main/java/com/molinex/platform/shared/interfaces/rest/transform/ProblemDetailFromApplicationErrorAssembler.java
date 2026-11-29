@@ -64,8 +64,9 @@ public final class ProblemDetailFromApplicationErrorAssembler {
         var specific = toLocalizedMessageOrNull(toSpecificMessageKeyFromErrorCode(error.code()),
                 details, toEntityNameFromErrorCode(error.code()));
         if (specific != null) return specific;
-        var family = toLocalizedMessageOrNull(toMessageKeyFromErrorCode(error.code()),
-                details, toEntityNameFromErrorCode(error.code()));
+        var familyKey = toMessageKeyFromErrorCode(error.code());
+        if (error.type() != null && familyKey.equals("error.generic.message")) return error.message();
+        var family = toLocalizedMessageOrNull(familyKey, details, toEntityNameFromErrorCode(error.code()));
         return family != null ? family : error.message();
     }
 

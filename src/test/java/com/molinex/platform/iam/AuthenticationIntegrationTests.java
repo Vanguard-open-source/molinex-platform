@@ -82,6 +82,21 @@ class AuthenticationIntegrationTests {
     }
 
     @Test
+    void localizesAuthenticationErrorsAndDefaultsToEnglishForUnsupportedLanguages() throws Exception {
+        for (var example : java.util.Map.of("es-PE", "Credenciales incorrectas",
+                "en", "Invalid credentials", "fr", "Invalid credentials").entrySet()) {
+            mvc.perform(post("/api/v1/tokens").contentType(MediaType.APPLICATION_JSON)
+                            .header("Accept-Language", example.getKey())
+                            .content("""
+                                    {"email":"missing@example.test","password":"test-password"}
+                                    """))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(jsonPath("$.code").value("AUTHENTICATION_ERROR"))
+                    .andExpect(jsonPath("$.detail").value(example.getValue()));
+        }
+    }
+
+    @Test
     void rejectsMissingPassword() throws Exception {
         login("ana@example.com", "").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.token").doesNotExist());

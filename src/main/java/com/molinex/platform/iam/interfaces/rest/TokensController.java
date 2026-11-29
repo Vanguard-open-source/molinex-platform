@@ -35,7 +35,7 @@ public class TokensController {
     @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ApiProblemResource.class),
-                    examples = @ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Validation Error\",\"status\":400,\"detail\":\"Validation failed: request-body\",\"code\":\"VALIDATION_ERROR\"}")))
+                    examples = @ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Validation Error\",\"status\":400,\"detail\":\"Validation failed\",\"code\":\"VALIDATION_ERROR\"}")))
     @ApiResponse(responseCode = "401", description = "Invalid credentials or inactive account",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ApiProblemResource.class),
@@ -43,11 +43,11 @@ public class TokensController {
     @ApiResponse(responseCode = "500", description = "Unexpected server failure",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ApiProblemResource.class),
-                    examples = @ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected error in global-exception-handler\",\"code\":\"UNEXPECTED_ERROR\"}")))
+                    examples = @ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected error\",\"code\":\"UNEXPECTED_ERROR\"}")))
     @ApiResponse(responseCode = "503", description = "JWT signing is not configured",
             content = @Content(mediaType = "application/problem+json",
                     schema = @Schema(implementation = ApiProblemResource.class),
-                    examples = @ExampleObject(name = "response", value = "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"JWT signing is unavailable\",\"code\":\"HTTP_503\"}")))
+                    examples = @ExampleObject(name = "response", value = "{\"type\":\"about:blank\",\"title\":\"Service Unavailable\",\"status\":503,\"detail\":\"Service unavailable\",\"code\":\"HTTP_503\"}")))
     @SecurityRequirements
     @Operation(summary = "Authenticate by email and issue a stateless JWT")
     @ApiResponse(responseCode = "201", description = "Token issued",
