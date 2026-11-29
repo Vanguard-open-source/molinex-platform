@@ -1,0 +1,3 @@
+package com.molinex.platform.commercial.domain.model.valueobjects;
+public enum BillingPeriod { MONTHLY, YEARLY }
+
