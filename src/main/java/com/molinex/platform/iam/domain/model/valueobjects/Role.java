@@ -18,6 +18,6 @@ public enum Role {
 
     public static Role fromValue(String value) {
         return Arrays.stream(values()).filter(r -> r.value.equals(value)).findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Role must be administrator, technician or operator"));
+                .orElseThrow(() -> new IllegalArgumentException("validation.user.role.allowed"));
     }
 }
