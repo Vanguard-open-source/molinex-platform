@@ -14,7 +14,7 @@ public record MachineCode(
 ) {
     public MachineCode {
         if (value != null && value.length() > 50)
-            throw new IllegalArgumentException("validation.machine-code.length");
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("validation.machine-code.required");
+            throw new IllegalArgumentException("Machine code must not exceed 50 characters");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Machine code is required");
     }
 }

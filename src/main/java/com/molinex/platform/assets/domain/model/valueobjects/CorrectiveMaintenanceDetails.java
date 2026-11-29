@@ -17,14 +17,14 @@ public record CorrectiveMaintenanceDetails(
 ) {
     public CorrectiveMaintenanceDetails {
         if (actionTaken != null && actionTaken.length() > 2000)
-            throw new IllegalArgumentException("validation.corrective-maintenance.action-taken.length");
+            throw new IllegalArgumentException("actionTaken exceeds the storage limit of 2000 characters");
         if (cause != null && cause.length() > 2000)
-            throw new IllegalArgumentException("validation.corrective-maintenance.cause.length");
+            throw new IllegalArgumentException("cause exceeds the storage limit of 2000 characters");
         if (failure != null && failure.length() > 2000)
-            throw new IllegalArgumentException("validation.corrective-maintenance.failure.length");
+            throw new IllegalArgumentException("failure exceeds the storage limit of 2000 characters");
         if (failure == null || failure.isBlank() || actionTaken == null || actionTaken.isBlank())
-            throw new IllegalArgumentException("validation.corrective-maintenance.failure-and-action.required");
+            throw new IllegalArgumentException("failure and actionTaken are required for corrective maintenance");
         if (downtimeMinutes != null && downtimeMinutes < 0)
-            throw new IllegalArgumentException("validation.corrective-maintenance.downtime.non-negative");
+            throw new IllegalArgumentException("downtimeMinutes must be nonnegative");
     }
 }

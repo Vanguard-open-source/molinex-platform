@@ -14,7 +14,7 @@ public record MachineModel(
 ) {
     public MachineModel {
         if (value != null && value.length() > 120)
-            throw new IllegalArgumentException("validation.machine-model.length");
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("validation.machine-model.required");
+            throw new IllegalArgumentException("Machine model must not exceed 120 characters");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Machine model is required");
     }
 }

@@ -15,8 +15,8 @@ public record TechnicianReference(
 ) {
     public TechnicianReference {
         if (displayName != null && displayName.length() > 150)
-            throw new IllegalArgumentException("validation.technician-reference.display-name.length");
+            throw new IllegalArgumentException("displayName exceeds the storage limit of 150 characters");
         if (principalId == null || principalId <= 0 || displayName == null || displayName.isBlank())
-            throw new IllegalArgumentException("validation.technician-reference.required");
+            throw new IllegalArgumentException("Responsible principal identifier and display name are required");
     }
 }

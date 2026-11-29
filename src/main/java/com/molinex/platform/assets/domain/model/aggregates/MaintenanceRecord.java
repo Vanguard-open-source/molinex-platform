@@ -35,15 +35,15 @@ public class MaintenanceRecord extends AbstractDomainAggregateRoot<MaintenanceRe
             MaintenanceDescription description, TechnicianReference responsible, AnomalyReference anomalyId,
             CorrectiveMaintenanceDetails correctiveDetails) {
         this.id = id;
-        if (machineId == null) throw new IllegalArgumentException("validation.maintenance-record.machine-id.required");
-        if (type == null) throw new IllegalArgumentException("validation.maintenance-record.type.required");
-        if (performedAt == null) throw new IllegalArgumentException("validation.maintenance-record.performed-at.required");
-        if (description == null) throw new IllegalArgumentException("validation.maintenance-record.description.required");
-        if (responsible == null) throw new IllegalArgumentException("validation.maintenance-record.responsible.required");
+        if (machineId == null) throw new IllegalArgumentException("machineId is required");
+        if (type == null) throw new IllegalArgumentException("type is required");
+        if (performedAt == null) throw new IllegalArgumentException("performedAt is required");
+        if (description == null) throw new IllegalArgumentException("description is required");
+        if (responsible == null) throw new IllegalArgumentException("responsible is required");
         if (type == MaintenanceType.CORRECTIVE && correctiveDetails == null)
-            throw new IllegalArgumentException("validation.maintenance-record.corrective-details.required");
+            throw new IllegalArgumentException("Corrective failure and action information is required");
         if (type == MaintenanceType.PREVENTIVE && (correctiveDetails != null || anomalyId != null))
-            throw new IllegalArgumentException("validation.maintenance-record.preventive-details.incompatible");
+            throw new IllegalArgumentException("Preventive maintenance cannot carry corrective information");
         this.machineId = machineId;
         this.type = type;
         this.performedAt = performedAt;
@@ -54,8 +54,8 @@ public class MaintenanceRecord extends AbstractDomainAggregateRoot<MaintenanceRe
     }
 
     public void assignId(MaintenanceRecordId id) {
-        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("validation.identity.immutable");
-        if (id == null) throw new IllegalArgumentException("validation.identity.required"); this.id = id;
+        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("Identity cannot change");
+        if (id == null) throw new IllegalArgumentException("An identifier is required"); this.id = id;
     }
 
     public void onCreated() {
