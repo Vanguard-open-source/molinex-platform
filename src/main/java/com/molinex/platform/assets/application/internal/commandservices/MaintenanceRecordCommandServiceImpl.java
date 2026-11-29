@@ -47,10 +47,10 @@ public class MaintenanceRecordCommandServiceImpl implements MaintenanceRecordCom
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("MaintenanceRecord", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("MaintenanceRecord", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("MaintenanceRecord", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
             return Result.failure(
-                    ApplicationError.unexpected("MaintenanceRecord", "The operation could not be confirmed"));
+                    ApplicationError.unexpected("MaintenanceRecord", "error.operation-unconfirmed.message"));
         }
     }
 
@@ -70,10 +70,10 @@ public class MaintenanceRecordCommandServiceImpl implements MaintenanceRecordCom
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("MaintenanceRecord", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("MaintenanceRecord", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("MaintenanceRecord", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
             return Result.failure(
-                    ApplicationError.unexpected("MaintenanceRecord", "The operation could not be confirmed"));
+                    ApplicationError.unexpected("MaintenanceRecord", "error.operation-unconfirmed.message"));
         }
     }
 }
