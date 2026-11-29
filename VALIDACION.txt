@@ -1,0 +1,121 @@
+Molinex backend - Customer onboarding and mill isolation, 2026-11-27
+
+Verification:
+- mvnw.cmd -o -B clean test: BUILD SUCCESS.
+- Reviewed full suite: 193 tests, 0 failures, 0 errors, 0 skipped.
+- H2, MockMvc, signed test JWTs and registered security filters; no user MySQL data was inserted or changed.
+- Verification ran offline with telemetry disabled and external HTTP/HTTPS access directed to a closed loopback port.
+- No live MySQL connection, ownership migration, connected Stripe account, deployment or executable JAR packaging was verified.
+
+Customer onboarding and memberships:
+- POST /api/v1/registrations creates a global identity, mill and initial ADMINISTRATOR membership in one transaction.
+- Registration uses BCrypt and returns userId, millId and Location; it exposes no credentials.
+- Duplicate/invalid registration and a failed mill insert leave no partial account, mill or membership.
+- Mill is an IAM aggregate. MillMembership is an immutable value owned by User, persisted in user_memberships.
+- An account can belong to several mills and have an independent role in each.
+- GET /api/v1/mills lists only the current identity's accessible mills; GET by ID hides inaccessible mills with 404.
+- POST /api/v1/mills creates another owned mill for the authenticated identity.
+- POST /api/v1/users creates staff in the selected mill.
+- POST /api/v1/memberships grants an existing account access to the selected mill by email.
+- DELETE /api/v1/memberships/{userId} revokes only that mill's access.
+- Staff lists, staff ID lookups and role changes are restricted to the selected mill.
+- The original mill owner retains administrator membership.
+- The seven existing bounded contexts are preserved. No report or diagram was changed.
+
+Authentication and scope:
+- A login with one membership selects that mill; an explicit millId selects a permitted active membership.
+- A multi-membership login without selection issues an identity token with no operational role or mill.
+- Identity tokens can access own profile/mill selection, but not operational or staff-administration routes.
+- JWT mill selection, current membership and active mill status are checked on each request.
+- Authorities are loaded from the selected membership, independently of a stale role claim.
+- A role change or revoked membership takes effect for existing tokens.
+- Request bodies and X-Mill-Id headers cannot override the selected mill.
+- Request and background scopes restore their previous state; a mill cannot change inside an active transaction.
+
+Operational data and reporting:
+- All 12 operational persistence tables carry a server-assigned @TenantId mill_id.
+- Identifier lookups, existence checks, lists and writes are scoped through Hibernate tenancy.
+- Missing-scope operational writes are rejected; there is no default tenant with shared operational data.
+- Cross-mill attempts cannot read, mutate or link receptions, batches, production, quality, waste,
+  machines, maintenance, readings, anomalies or alerts.
+- Generated anomaly/alert actions remain available to their owning mill and are hidden from other mills.
+- Batch and machine codes, and reporting source/metric uniqueness, are mill-scoped.
+- PublishedMetricEvent payload version 2 contains millId.
+- Reporting binds the event's mill before opening its projection transaction.
+- Snapshot reconstruction iterates active mills with a separate scope and transaction per mill.
+- Reporting isolation, reconstruction, rapid corrections, duplicates and rollback remain verified.
+
+Preserved guide patterns and prior corrections:
+- Pure domain models, immutable value objects, CQRS ports, internal application services,
+  infrastructure persistence assemblers/adapters and REST resources are retained.
+- Aggregates register domain events; repositories assign identity, publish and clear after persistence.
+- Production command Result composition, query List/Optional convention and creation Location headers remain verified.
+- Spring Data JPA audit dates remain separate from business dates and roll back with their transaction.
+- OPERATOR accesses Production/operational Quality; TECHNICIAN accesses Assets/Intelligence.
+- ADMINISTRATOR has transversal access within the selected mill; management reports remain restricted.
+- API contract: 67 operations, all with explicit Accept-Language headers; 56 role-protected operations document 403.
+- Bilingual application catalogs: 241 matching keys, no duplicates. Jakarta catalogs: 13 matching keys.
+- Domain guards have no ResourceBundle or request-locale dependency.
+- Existing signed-JWT security, localized errors, business flows and module-dependency checks passed.
+
+Using this revision:
+- Continue in the same source folder and run mvnw.cmd clean test before restarting.
+- For local verification, use an empty independent schema.
+- A populated MySQL schema requires an explicit ownership migration before running this revision against it:
+  map users.role into per-mill memberships, backfill users.version, assign each operational row its mill,
+  migrate the old global uniqueness constraints, and preserve audit/business data.
+- Hibernate schema updates do not infer ownership. No automatic ownership backfill or seed script was added.
+- Source ZIP excludes target, IDE settings, actual .env files and transfer helpers.
+- README describes the new endpoints, mill selection and existing-database upgrade requirements.
+
+Plans and subscriptions:
+- Commercial Engagement owns the public Basic/Professional/Enterprise catalog and the Subscription aggregate.
+- No eighth bounded context was added. IAM owns mills; Commercial stores their identifiers without IAM entity imports or a physical cross-context FK.
+- GET /api/v1/plans and GET /api/v1/plans/{code} are public, including their OpenAPI security declarations.
+- All plans expose the nine comparison features with included flags. The feature sets are cumulative: 3, 6 and 9.
+- English/Spanish labels and quotation messages resolve at the REST boundary, using stable catalog keys.
+- Published initial monthly prices per mill: Basic PEN 99.00, Professional PEN 199.00, Enterprise PEN 349.00.
+- Defaults are in application.properties and apply to every Spring profile. All three plans have quotationRequired=false.
+- External server configuration can override amount, ISO currency and billing period; incomplete/invalid prices fail startup.
+- The example properties contain commented overrides; alternative numeric prices in tests remain disposable fixtures.
+- POST /api/v1/subscriptions accepts only planCode and requires the selected mill's administrator.
+- Ownership, status, timestamps, price, currency, billing period and benefits are assigned from server data.
+- All three published plans create PENDING_PAYMENT with Location and preserve their exact catalog amount/currency/period.
+- Requests cannot supply payment state, price, external references, mill ownership or features.
+- Contract snapshots are immutable, including their database columns; later catalog changes do not rewrite history.
+- Subscription persistence adds a thirteenth mill-scoped table alongside the twelve operational tables.
+- A unique (mill_id,current_slot) constraint prevents two current subscriptions for a mill.
+- GET history/current/by-ID is mill-scoped; foreign IDs return 404. Staff and unselected identity tokens receive 403.
+- DELETE /api/v1/subscriptions/{id} cancels only a pending subscription, preserves history and releases the slot.
+- Paid cancellation through that endpoint returns 422. There is no public activation endpoint.
+- Domain payment transitions require facts confirmed through the payment adapter; verification uses a loopback provider simulator and signed synthetic events.
+- The repository assigns generated identity, publishes registered domain events and clears the original event queue.
+- Twenty-two commercial tests cover catalog, disabled payments, domain rules, REST/security, persistence, rollback and simultaneous requests.
+- These APIs do not yet enforce plan entitlements on existing operational endpoints.
+
+Stripe sandbox integration:
+- POST /api/v1/subscriptions/{id}/checkout requires the selected mill's administrator and pending subscription.
+- The response contains a hosted URL; card data is entered on Stripe. Server-owned request fields are rejected.
+- The adapter sends the contract's fixed amount, currency, interval and quantity; no public activation API exists.
+- Checkout intent is committed before requesting the provider, with an immutable UUID idempotency key.
+- Open sessions are reused. Timeouts preserve the key. Unbound requests older than 20h require reconciliation.
+- POST /api/v1/payments/stripe/webhook is public to bearer security and requires an authentic Stripe signature.
+- Verification uses unmodified payload bytes, HMAC-SHA256 v1 signatures, constant-time comparison and a five-minute tolerance.
+- Live-mode/connected-account events and malformed snapshot payloads are rejected. Return URLs cannot activate a plan.
+- Provider REST reads pin API version 2025-06-30.basil; the domain receives provider-independent value objects.
+- Before activation, current provider state and paid invoice amount/currency/price/quantity/period must match the local contract.
+- The routing index selects the owning mill before the scoped subscription transaction; API callers cannot query that global index.
+- Subscription row locking serializes checkout/cancellation/webhook updates. Event receipts commit with business changes.
+- Duplicate and simultaneous deliveries produce one receipt. Rollback leaves the event retryable; processing failures return 503/500.
+- Early invoices without a bound checkout are retried. Current provider state handles out-of-order deliveries.
+- Confirmed renewals extend periods; failed renewals mark PAST_DUE; terminal subscriptions ignore late payment activation.
+- Pending cancellation confirms remote expiry first; completed or uncertain payments cannot be canceled locally.
+- Stripe is disabled by default. Test-only credentials and configured server return URLs are required to enable it.
+- The five environment variables and local listener/Swagger steps are documented in README and .env.example; both Compose API services forward them.
+- Twenty-three new Stripe tests cover the adapter, signature verification and real HTTP/security/persistence workflow.
+- No real Stripe account, session, invoice or payment was created during these checks.
+
+Remaining backend work:
+- Connected sandbox verification with the user's credentials, provider-backed paid-subscription management and plan-dependent access.
+- Real MySQL ownership migration and deployment verification.
+- Frontend integration, followed by the agreed final update of the report and PlantUML diagrams.

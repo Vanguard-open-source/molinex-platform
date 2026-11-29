@@ -7,7 +7,7 @@ public record QualityMeasurement(
 ) {
     public QualityMeasurement {
         if (indicator == null || value == null || expectedRange == null)
-            throw new IllegalArgumentException("indicator, value and expected range are required");
+            throw new IllegalArgumentException("validation.quality-measurement.required");
     }
 
     public boolean isOutsideExpectedRange() {

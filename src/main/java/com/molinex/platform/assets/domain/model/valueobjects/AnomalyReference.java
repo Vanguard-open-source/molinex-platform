@@ -13,6 +13,6 @@ public record AnomalyReference(
         Long value
 ) {
     public AnomalyReference {
-        if (value == null || value <= 0) throw new IllegalArgumentException("AnomalyReference must be valid");
+        if (value == null || value <= 0) throw new IllegalArgumentException("validation.anomaly-reference.positive");
     }
 }

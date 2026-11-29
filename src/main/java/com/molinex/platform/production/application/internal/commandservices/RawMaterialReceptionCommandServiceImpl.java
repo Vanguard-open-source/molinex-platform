@@ -2,16 +2,15 @@ package com.molinex.platform.production.application.internal.commandservices;
 
 import com.molinex.platform.production.application.commandservices.RawMaterialReceptionCommandService;
 import com.molinex.platform.production.domain.model.aggregates.RawMaterialReception;
+import com.molinex.platform.production.domain.model.valueobjects.RawMaterialReceptionId;
 import com.molinex.platform.production.domain.model.commands.RecordRawMaterialReceptionCommand;
-import com.molinex.platform.production.domain.model.events.RawMaterialReceptionRecorded;
 import com.molinex.platform.production.domain.model.valueobjects.MaterialOrigin;
 import com.molinex.platform.production.domain.model.valueobjects.Supplier;
 import com.molinex.platform.production.domain.repositories.RawMaterialReceptionRepository;
 import com.molinex.platform.productionqualitysharedkernel.domain.model.valueobjects.Weight;
 import com.molinex.platform.shared.application.result.ApplicationError;
-import com.molinex.platform.shared.application.result.ErrorType;
+
 import com.molinex.platform.shared.application.result.Result;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,19 +18,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class RawMaterialReceptionCommandServiceImpl implements RawMaterialReceptionCommandService {
 
     private final RawMaterialReceptionRepository repository;
-    private final ApplicationEventPublisher eventPublisher;
 
-    public RawMaterialReceptionCommandServiceImpl(RawMaterialReceptionRepository repository,
-                                                  ApplicationEventPublisher eventPublisher) {
+    public RawMaterialReceptionCommandServiceImpl(RawMaterialReceptionRepository repository) {
         this.repository = repository;
-        this.eventPublisher = eventPublisher;
     }
 
     @Override
     @Transactional
-    public Result<RawMaterialReception, ApplicationError> handle(RecordRawMaterialReceptionCommand command) {
+    public Result<RawMaterialReceptionId, ApplicationError> handle(RecordRawMaterialReceptionCommand command) {
         if (command == null) {
-            return invalidReception("Reception command is required");
+            return invalidReception("validation.raw-material-reception.command.required");
         }
 
         RawMaterialReception reception;
@@ -43,11 +39,10 @@ public class RawMaterialReceptionCommandServiceImpl implements RawMaterialRecept
         }
 
         var savedReception = repository.save(reception);
-        eventPublisher.publishEvent(new RawMaterialReceptionRecorded(savedReception.getId().value()));
-        return Result.success(savedReception);
+        return Result.success(savedReception.getId());
     }
 
-    private Result<RawMaterialReception, ApplicationError> invalidReception(String message) {
-        return Result.failure(new ApplicationError("invalid-reception", message, ErrorType.VALIDATION));
+    private Result<RawMaterialReceptionId, ApplicationError> invalidReception(String message) {
+        return Result.failure(ApplicationError.validationError("invalid-reception", message));
     }
 }

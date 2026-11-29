@@ -14,9 +14,9 @@ import com.molinex.platform.assets.domain.model.valueobjects.MachineStatus;
 
 
 public record MachineStatusResource(
-        Long id,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long id,
         MachineStatus status,
-        Instant statusChangedAt,
+        @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant statusChangedAt,
         boolean statusUpdatePending
 ) {
 }

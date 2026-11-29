@@ -14,6 +14,6 @@ public record PhoneNumber(
 ) {
     public PhoneNumber {
         if (value == null || value.isBlank() || value.length() > 30 || !value.matches("[+0-9() .-]+"))
-            throw new IllegalArgumentException("PhoneNumber must be valid");
+            throw new IllegalArgumentException("validation.phone-number.invalid");
     }
 }

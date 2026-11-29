@@ -11,7 +11,6 @@ import lombok.Getter;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.util.Objects;
 
 @Getter
 public class WasteRecord extends AbstractDomainAggregateRoot<WasteRecord> {
@@ -25,13 +24,13 @@ public class WasteRecord extends AbstractDomainAggregateRoot<WasteRecord> {
     public WasteRecord(WasteRecordId id, ProductionRecordId productionRecordId, Weight quantity, Weight baseWeight,
             Percentage percentage, Instant recordedAt) {
         this.id = id;
-        if (productionRecordId == null) throw new IllegalArgumentException("productionRecordId is required");
-        if (quantity == null) throw new IllegalArgumentException("quantity is required");
-        if (recordedAt == null) throw new IllegalArgumentException("recordedAt is required");
-        if (!quantity.isNonNegative()) throw new IllegalArgumentException("quantityValue must not be negative");
+        if (productionRecordId == null) throw new IllegalArgumentException("validation.production-record-id.required");
+        if (quantity == null) throw new IllegalArgumentException("validation.waste-record.quantity.required");
+        if (recordedAt == null) throw new IllegalArgumentException("validation.recorded-at.required");
+        if (!quantity.isNonNegative()) throw new IllegalArgumentException("validation.waste-record.quantity.non-negative");
         if (baseWeight != null &&
                 (!baseWeight.isPositive() || quantity.inKilograms().compareTo(baseWeight.inKilograms()) > 0))
-            throw new IllegalArgumentException("baseWeight must be positive and not less than waste");
+            throw new IllegalArgumentException("validation.waste-record.base-weight.invalid");
         percentage = baseWeight == null ? null : new Percentage(quantity.inKilograms().multiply(new BigDecimal("100"))
                 .divide(baseWeight.inKilograms(), 2, RoundingMode.HALF_UP));
         this.productionRecordId = productionRecordId;
@@ -42,8 +41,8 @@ public class WasteRecord extends AbstractDomainAggregateRoot<WasteRecord> {
     }
 
     public void assignId(WasteRecordId id) {
-        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("Identity cannot change");
-        this.id = Objects.requireNonNull(id);
+        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("validation.identity.immutable");
+        if (id == null) throw new IllegalArgumentException("validation.identity.required"); this.id = id;
     }
 
     public void onCreated() {

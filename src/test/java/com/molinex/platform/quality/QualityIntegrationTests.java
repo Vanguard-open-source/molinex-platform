@@ -23,11 +23,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+"spring.profiles.active=audit",
+"spring.datasource.username=sa",
+"spring.datasource.password=",
+
+        "JWT_SECRET=" + com.molinex.platform.shared.SecurityTestRequests.TEST_SECRET,
         "spring.datasource.url=jdbc:h2:mem:quality-tests;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.open-in-view=false"
 })
-class QualityIntegrationTests {
+class QualityIntegrationTests extends com.molinex.platform.shared.MillScopedIntegrationTest {
     private static final long RECORD = 3_000_000_001L;
     private static final long BATCH = 3_000_000_002L;
     private static final Instant OBSERVED = Instant.parse("2026-10-03T13:10:00Z");
@@ -39,7 +44,7 @@ class QualityIntegrationTests {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = com.molinex.platform.shared.SecurityTestRequests.authenticated(context);
     }
 
     @Test

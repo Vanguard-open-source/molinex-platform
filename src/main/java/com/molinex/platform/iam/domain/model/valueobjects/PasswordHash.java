@@ -4,6 +4,6 @@ public record PasswordHash(
         String value
 ) {
     public PasswordHash {
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("PasswordHash must be valid");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("validation.password-hash.required");
     }
 }

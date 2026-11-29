@@ -1,5 +1,7 @@
 package com.molinex.platform.commercial.interfaces.rest;
 
+import org.springframework.web.bind.annotation.RequestHeader;
+
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 
 import java.time.Instant;
@@ -41,13 +43,20 @@ public class CommercialInquiriesController {
 
     @SecurityRequirements
     @PostMapping("")
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
     @Operation(summary = "SubmitCommercialInquiry")
     @ApiResponse(responseCode = "201", description = "Resource persisted",
             content = @Content(schema = @Schema(implementation = CommercialInquiryResource.class)))
     public ResponseEntity<?> create(
             @Valid
             @RequestBody
-            SubmitCommercialInquiryResource resource) {
+            SubmitCommercialInquiryResource resource,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 commands.handle(SubmitCommercialInquiryCommandFromResourceAssembler.toCommandFromResource(resource)),
                 CommercialInquiryResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.valueOf(201));

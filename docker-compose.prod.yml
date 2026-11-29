@@ -1,6 +1,6 @@
 services:
   api:
-    image: molinex-platform-backend:1.0.0
+    image: molinex-platform-backend:2.0.0
     build:
       context: .
       dockerfile: Dockerfile
@@ -15,4 +15,9 @@ services:
       DATABASE_USER: ${DATABASE_USER:?Set DATABASE_USER}
       DATABASE_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      STRIPE_ENABLED: ${STRIPE_ENABLED:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_SUCCESS_URL: ${STRIPE_SUCCESS_URL:-}
+      STRIPE_CANCEL_URL: ${STRIPE_CANCEL_URL:-}
       PORT: 8080

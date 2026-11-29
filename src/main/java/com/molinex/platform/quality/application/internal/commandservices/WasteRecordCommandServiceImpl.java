@@ -25,7 +25,7 @@ public class WasteRecordCommandServiceImpl implements WasteRecordCommandService 
             var id = new ProductionRecordId(command.productionRecordId());
             if ((command.baseWeightValue() == null) != (command.baseWeightUnit() == null)) return Result.failure(
                     ApplicationError.validationError("baseWeight",
-                            "Value and unit must both be supplied or both omitted"));
+                            "validation.waste-record.base-weight.paired"));
             if (!production.recordExists(id))
                 return Result.failure(ApplicationError.notFound("ProductionRecord", id.value().toString()));
             var aggregate = new WasteRecord(null, id,
@@ -37,9 +37,9 @@ public class WasteRecordCommandServiceImpl implements WasteRecordCommandService 
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("WasteRecord", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("WasteRecord", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("WasteRecord", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
-            return Result.failure(ApplicationError.unexpected("WasteRecord", "The operation could not be confirmed"));
+            return Result.failure(ApplicationError.unexpected("WasteRecord", "error.operation-unconfirmed.message"));
         }
     }
 }

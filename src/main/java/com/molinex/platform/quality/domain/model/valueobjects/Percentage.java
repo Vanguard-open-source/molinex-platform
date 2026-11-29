@@ -7,6 +7,6 @@ public record Percentage(
 ) {
     public Percentage {
         if (value == null || value.signum() < 0 || value.compareTo(new BigDecimal("100")) > 0 ||
-                value.stripTrailingZeros().scale() > 2) throw new IllegalArgumentException("Percentage must be valid");
+                value.stripTrailingZeros().scale() > 2) throw new IllegalArgumentException("validation.percentage.invalid");
     }
 }

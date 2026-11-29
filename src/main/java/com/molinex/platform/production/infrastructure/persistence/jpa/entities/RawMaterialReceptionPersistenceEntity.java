@@ -1,6 +1,7 @@
 
 package com.molinex.platform.production.infrastructure.persistence.jpa.entities;
 
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 import java.math.BigDecimal;
 import java.time.Instant;
 
@@ -8,7 +9,7 @@ import jakarta.persistence.*;
 
 @Entity
 @Table(name = "raw_material_receptions")
-public class RawMaterialReceptionPersistenceEntity {
+public class RawMaterialReceptionPersistenceEntity extends MillScopedPersistenceEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

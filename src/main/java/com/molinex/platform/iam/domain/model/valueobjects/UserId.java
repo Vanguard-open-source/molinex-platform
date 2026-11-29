@@ -4,6 +4,6 @@ public record UserId(
         Integer value
 ) {
     public UserId {
-        if (value == null || value <= 0) throw new IllegalArgumentException("UserId must be valid");
+        if (value == null || value <= 0) throw new IllegalArgumentException("validation.user-id.positive");
     }
 }

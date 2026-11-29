@@ -7,15 +7,15 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 public record RecordProductionWasteResource(
-        @NotNull
-        Long productionRecordId,
-        @NotNull
-        BigDecimal quantityValue,
-        @NotNull
+        @NotNull(message = "{validation.not-null}")
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long productionRecordId,
+        @NotNull(message = "{validation.not-null}")
+        @io.swagger.v3.oas.annotations.media.Schema(example="85") BigDecimal quantityValue,
+        @NotNull(message = "{validation.not-null}")
         MeasurementUnit quantityUnit,
-        BigDecimal baseWeightValue,
+        @io.swagger.v3.oas.annotations.media.Schema(example="85") BigDecimal baseWeightValue,
         MeasurementUnit baseWeightUnit,
-        @NotNull
-        Instant recordedAt
+        @NotNull(message = "{validation.not-null}")
+        @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant recordedAt
 ) {
 }

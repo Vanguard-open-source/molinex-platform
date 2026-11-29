@@ -30,10 +30,10 @@ public class QualityAssessmentCommandServiceImpl implements QualityAssessmentCom
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("QualityAssessment", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("QualityAssessment", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("QualityAssessment", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
             return Result.failure(
-                    ApplicationError.unexpected("QualityAssessment", "The operation could not be confirmed"));
+                    ApplicationError.unexpected("QualityAssessment", "error.operation-unconfirmed.message"));
         }
     }
 }

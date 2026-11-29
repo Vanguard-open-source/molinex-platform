@@ -14,7 +14,7 @@ public record MachineModel(
 ) {
     public MachineModel {
         if (value != null && value.length() > 120)
-            throw new IllegalArgumentException("value exceeds the storage limit of 120 characters");
-        if (value == null || value.isBlank()) throw new IllegalArgumentException("MachineModel must be valid");
+            throw new IllegalArgumentException("validation.machine-model.length");
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("validation.machine-model.required");
     }
 }

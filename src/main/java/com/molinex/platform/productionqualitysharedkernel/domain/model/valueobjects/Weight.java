@@ -6,11 +6,11 @@ public record Weight(BigDecimal value, MeasurementUnit unit) {
 
     public Weight {
         if (value == null || unit == null) {
-            throw new IllegalArgumentException("Weight value and unit are required");
+            throw new IllegalArgumentException("validation.weight.required");
         }
         var normalized = value.stripTrailingZeros();
         if (normalized.scale() > 4 || (long) normalized.precision() - normalized.scale() > 14) {
-            throw new IllegalArgumentException("Weight exceeds decimal(18,4) precision");
+            throw new IllegalArgumentException("validation.weight.precision");
         }
     }
 

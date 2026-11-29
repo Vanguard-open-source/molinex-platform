@@ -1,15 +1,15 @@
 package com.molinex.platform.production.domain.model.aggregates;
 
 import com.molinex.platform.production.domain.model.events.ProductionBatchRegistered;
+import com.molinex.platform.shared.domain.model.aggregates.AbstractDomainAggregateRoot;
 import com.molinex.platform.production.domain.model.valueobjects.BatchCode;
 import com.molinex.platform.production.domain.model.valueobjects.BatchRegistrationDateTime;
 import com.molinex.platform.production.domain.model.valueobjects.ProductionBatchId;
 import com.molinex.platform.production.domain.model.valueobjects.RawMaterialReceptionId;
 
 import java.time.Instant;
-import java.util.Objects;
 
-public final class ProductionBatch {
+public final class ProductionBatch extends AbstractDomainAggregateRoot<ProductionBatch> {
 
     private ProductionBatchId id;
     private final BatchCode code;
@@ -18,9 +18,9 @@ public final class ProductionBatch {
 
     private ProductionBatch(BatchCode code, RawMaterialReceptionId receptionId,
                             BatchRegistrationDateTime registeredAt) {
-        this.code = Objects.requireNonNull(code);
-        this.receptionId = Objects.requireNonNull(receptionId);
-        this.registeredAt = Objects.requireNonNull(registeredAt);
+        if (code == null) throw new IllegalArgumentException("validation.production-batch.code.required"); this.code = code;
+        if (receptionId == null) throw new IllegalArgumentException("validation.production-batch.reception-id.required"); this.receptionId = receptionId;
+        if (registeredAt == null) throw new IllegalArgumentException("validation.production-batch.registered-at.required"); this.registeredAt = registeredAt;
     }
 
     public static ProductionBatch register(BatchCode code, RawMaterialReceptionId receptionId,
@@ -30,16 +30,16 @@ public final class ProductionBatch {
 
     public void assignId(ProductionBatchId id) {
         if (this.id != null) {
-            throw new IllegalStateException("The batch already has an identity");
+            throw new IllegalStateException("validation.production-batch.identity.assigned");
         }
-        this.id = Objects.requireNonNull(id);
+        if (id == null) throw new IllegalArgumentException("validation.identity.required"); this.id = id;
     }
 
-    public ProductionBatchRegistered registrationEvent(Instant occurredAt) {
+    public void onCreated() {
         if (id == null) {
-            throw new IllegalStateException("A batch identity is required for the event");
+            throw new IllegalStateException("validation.production-batch.event.identity.required");
         }
-        return new ProductionBatchRegistered(id, receptionId, Objects.requireNonNull(occurredAt));
+        registerDomainEvent(new ProductionBatchRegistered(id, receptionId, Instant.now()));
     }
 
     public ProductionBatchId id() {

@@ -21,11 +21,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+"spring.profiles.active=audit",
+"spring.datasource.username=sa",
+"spring.datasource.password=",
+
+        "JWT_SECRET=" + com.molinex.platform.shared.SecurityTestRequests.TEST_SECRET,
         "spring.datasource.url=jdbc:h2:mem:molinex-reception;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop"
 })
 @RecordApplicationEvents
-class RawMaterialReceptionIntegrationTests {
+class RawMaterialReceptionIntegrationTests extends com.molinex.platform.shared.MillScopedIntegrationTest {
 
     private static final String RECEPTIONS = "/api/v1/raw-material-receptions";
     private static final String RECEPTION = """
@@ -40,7 +45,7 @@ class RawMaterialReceptionIntegrationTests {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = com.molinex.platform.shared.SecurityTestRequests.authenticated(context);
     }
 
     @Test

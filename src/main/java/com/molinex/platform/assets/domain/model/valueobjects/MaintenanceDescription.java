@@ -14,8 +14,8 @@ public record MaintenanceDescription(
 ) {
     public MaintenanceDescription {
         if (value != null && value.length() > 2000)
-            throw new IllegalArgumentException("value exceeds the storage limit of 2000 characters");
+            throw new IllegalArgumentException("validation.maintenance-description.length");
         if (value == null || value.isBlank())
-            throw new IllegalArgumentException("MaintenanceDescription must be valid");
+            throw new IllegalArgumentException("validation.maintenance-description.required");
     }
 }

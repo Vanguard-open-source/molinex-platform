@@ -2,6 +2,7 @@ package com.molinex.platform.production.infrastructure.persistence.jpa.entities;
 
 import com.molinex.platform.production.domain.model.valueobjects.ProductionStatus;
 import com.molinex.platform.productionqualitysharedkernel.domain.model.valueobjects.MeasurementUnit;
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -20,7 +21,7 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "production_records", indexes = @Index(name = "ix_production_records_recorded_at", columnList = "recorded_at"))
-public class ProductionRecordPersistenceEntity {
+public class ProductionRecordPersistenceEntity extends MillScopedPersistenceEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

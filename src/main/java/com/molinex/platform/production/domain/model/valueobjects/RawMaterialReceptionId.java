@@ -4,7 +4,7 @@ public record RawMaterialReceptionId(Long value) {
 
     public RawMaterialReceptionId {
         if (value == null || value <= 0) {
-            throw new IllegalArgumentException("RawMaterialReceptionId must be positive");
+            throw new IllegalArgumentException("validation.raw-material-reception-id.positive");
         }
     }
 }

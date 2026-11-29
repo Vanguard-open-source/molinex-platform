@@ -65,7 +65,7 @@ class MachineStatusScenarioTests {
     void us18Scenario3() throws Exception {
         when(repository.findById(any())).thenReturn(Optional.of(machine(null)));
         var controller = new MachinesController(mock(MachineCommandService.class), service);
-        var response = controller.status(id);
+        var response = controller.status(id, null);
         var body = (MachineStatusResource) response.getBody();
         assertNotNull(body);
         assertTrue(body.statusUpdatePending());

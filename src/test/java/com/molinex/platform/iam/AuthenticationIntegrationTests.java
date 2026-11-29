@@ -30,11 +30,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+"spring.profiles.active=audit",
+"spring.datasource.username=sa",
+"spring.datasource.password=",
+
         "spring.datasource.url=jdbc:h2:mem:iam-tests;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "JWT_SECRET=" + AuthenticationIntegrationTests.TEST_SECRET
 })
-class AuthenticationIntegrationTests {
+class AuthenticationIntegrationTests extends com.molinex.platform.shared.MillScopedIntegrationTest {
     static final String TEST_SECRET = "test-signing-key-only-used-by-authentication-integration-tests";
     private static final String PASSWORD = "correct-password";
 
@@ -48,7 +52,7 @@ class AuthenticationIntegrationTests {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = com.molinex.platform.shared.SecurityTestRequests.anonymous(context);
     }
 
     @Test
@@ -82,7 +86,7 @@ class AuthenticationIntegrationTests {
 
     private User account(AccountStatus status) {
         return users.save(new User(null, new EmailAddress(UUID.randomUUID() + "@example.com"),
-                new PasswordHash(hashing.encode(PASSWORD)), new UserProfile("Ana"), Role.OPERATOR, status));
+                new PasswordHash(hashing.encode(PASSWORD)), new UserProfile("Ana"), fixtureMembership(Role.OPERATOR), status));
     }
 
     private ResultActions login(String email, String password) throws Exception {

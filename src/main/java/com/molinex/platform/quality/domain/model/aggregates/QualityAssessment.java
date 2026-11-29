@@ -22,14 +22,14 @@ public class QualityAssessment extends AbstractDomainAggregateRoot<QualityAssess
     public QualityAssessment(QualityAssessmentId id, ProductionRecordId productionRecordId,
             List<QualityMeasurement> measurements, Instant assessedAt) {
         this.id = id;
-        if (productionRecordId == null) throw new IllegalArgumentException("productionRecordId is required");
-        if (measurements == null) throw new IllegalArgumentException("measurements is required");
-        if (assessedAt == null) throw new IllegalArgumentException("assessedAt is required");
+        if (productionRecordId == null) throw new IllegalArgumentException("validation.production-record-id.required");
+        if (measurements == null) throw new IllegalArgumentException("validation.quality-assessment.measurements.required");
+        if (assessedAt == null) throw new IllegalArgumentException("validation.quality-assessment.assessed-at.required");
         if (measurements.size() != QualityIndicator.values().length ||
                 measurements.stream().anyMatch(Objects::isNull) ||
                 measurements.stream().map(QualityMeasurement::indicator).distinct().count() !=
                         QualityIndicator.values().length)
-            throw new IllegalArgumentException("Exactly one measurement of each quality indicator is required");
+            throw new IllegalArgumentException("validation.quality-assessment.measurements.complete");
         measurements = List.copyOf(measurements);
         this.productionRecordId = productionRecordId;
         this.measurements = measurements;
@@ -37,8 +37,8 @@ public class QualityAssessment extends AbstractDomainAggregateRoot<QualityAssess
     }
 
     public void assignId(QualityAssessmentId id) {
-        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("Identity cannot change");
-        this.id = Objects.requireNonNull(id);
+        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("validation.identity.immutable");
+        if (id == null) throw new IllegalArgumentException("validation.identity.required"); this.id = id;
     }
 
     public void onCreated() {

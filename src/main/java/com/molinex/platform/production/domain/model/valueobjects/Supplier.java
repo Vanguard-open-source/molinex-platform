@@ -4,7 +4,7 @@ public record Supplier(String name) {
 
     public Supplier {
         if (name == null || name.isBlank() || name.length() > 150) {
-            throw new IllegalArgumentException("Supplier name is required and must have at most 150 characters");
+            throw new IllegalArgumentException("validation.supplier.invalid");
         }
     }
 }
