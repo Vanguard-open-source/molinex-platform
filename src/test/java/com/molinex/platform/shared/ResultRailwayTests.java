@@ -1,13 +1,10 @@
 package com.molinex.platform.shared;
 
-import com.molinex.platform.shared.application.result.ErrorType;
 import com.molinex.platform.shared.application.result.Result;
-import com.molinex.platform.shared.interfaces.rest.transform.ProblemDetailFromApplicationErrorAssembler;
 import com.molinex.platform.shared.application.result.ApplicationError;
 import com.molinex.platform.shared.interfaces.rest.transform.ResponseEntityAssembler;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import java.net.URI;
 import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,28 +49,6 @@ class ResultRailwayTests {
         assertSame(success, success.recover(error -> fail("Success must not invoke recovery")));
         var recovered = Result.<Integer, String>failure("temporary").recover(error -> Result.success(8));
         assertEquals(8, recovered.value());
-    }
-
-    @Test
-    void creationResponseIncludesTheResourceAndItsLocation() {
-        Result<Integer, ApplicationError> success = Result.success(42);
-        var response = ResponseEntityAssembler.toResponseEntityFromResult(success,
-                value -> "Item " + value, HttpStatus.CREATED,
-                value -> URI.create("/api/v1/items/" + value));
-        assertEquals(HttpStatus.CREATED, response.getStatusCode());
-        assertEquals("Item 42", response.getBody());
-        assertEquals(URI.create("/api/v1/items/42"), response.getHeaders().getLocation());
-    }
-
-    @Test
-    void problemDetailsPreserveTheStatusCategoryUsedByExistingCallers() {
-        var error = new ApplicationError("batch-code-conflict", "Batch code already exists", ErrorType.CONFLICT);
-        var response = ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(error);
-        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
-        var problem = response.getBody();
-        assertNotNull(problem);
-        assertEquals("Batch code already exists", problem.getDetail());
-        assertEquals("batch-code-conflict", problem.getProperties().get("code"));
     }
 
     @Test

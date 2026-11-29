@@ -23,6 +23,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+"spring.profiles.active=audit",
+
+        "JWT_SECRET=" + com.molinex.platform.shared.SecurityTestRequests.TEST_SECRET,
         "spring.datasource.url=${MOLINEX_BATCH_TEST_URL:jdbc:h2:mem:molinex-batch;MODE=MySQL;DB_CLOSE_DELAY=-1}",
         "spring.datasource.username=${MOLINEX_TEST_DB_USER:sa}",
         "spring.datasource.password=${MOLINEX_TEST_DB_PASSWORD:}",
@@ -30,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "spring.jpa.open-in-view=false"
 })
 @RecordApplicationEvents
-class ProductionBatchIntegrationTests {
+class ProductionBatchIntegrationTests extends com.molinex.platform.shared.MillScopedIntegrationTest {
 
     private static final String BATCHES = "/api/v1/production-batches";
     private static final String RECEPTIONS = "/api/v1/raw-material-receptions";
@@ -49,7 +52,7 @@ class ProductionBatchIntegrationTests {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = com.molinex.platform.shared.SecurityTestRequests.authenticated(context);
     }
 
     @Test

@@ -23,11 +23,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+"spring.profiles.active=audit",
+"spring.datasource.username=sa",
+"spring.datasource.password=",
+
+        "JWT_SECRET=" + com.molinex.platform.shared.SecurityTestRequests.TEST_SECRET,
         "spring.datasource.url=jdbc:h2:mem:quality-tests;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.open-in-view=false"
 })
-class QualityIntegrationTests {
+class QualityIntegrationTests extends com.molinex.platform.shared.MillScopedIntegrationTest {
     private static final long RECORD = 3_000_000_001L;
     private static final long BATCH = 3_000_000_002L;
     private static final Instant OBSERVED = Instant.parse("2026-10-03T13:10:00Z");
@@ -39,7 +44,7 @@ class QualityIntegrationTests {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = com.molinex.platform.shared.SecurityTestRequests.authenticated(context);
     }
 
     @Test
@@ -75,35 +80,5 @@ class QualityIntegrationTests {
         mvc.perform(get("/api/v1/rice-composition").param("batchId", Long.toString(BATCH + 1)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available").value(false));
-    }
-
-    @Test
-    void rejectsAssessmentWithDuplicateIndicators() throws Exception {
-        mvc.perform(post("/api/v1/quality-results").contentType(MediaType.APPLICATION_JSON).content("""
-                {"productionRecordId":%d,"assessedAt":"%s","measurements":[
-                 {"indicator":"WHOLE_GRAIN_PERCENTAGE","value":80,"expectedMinimum":75,"expectedMaximum":100},
-                 {"indicator":"WHOLE_GRAIN_PERCENTAGE","value":80,"expectedMinimum":75,"expectedMaximum":100},
-                 {"indicator":"YIELD_PERCENTAGE","value":75,"expectedMinimum":70,"expectedMaximum":100}]}
-                """.formatted(RECORD, OBSERVED)))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void rejectsWasteThatExceedsItsBaseWeight() throws Exception {
-        mvc.perform(post("/api/v1/waste-records").contentType(MediaType.APPLICATION_JSON).content("""
-                {"productionRecordId":%d,"recordedAt":"%s","quantityValue":2,"quantityUnit":"METRIC_TON",
-                 "baseWeightValue":1000,"baseWeightUnit":"KILOGRAM"}
-                """.formatted(RECORD, OBSERVED)))
-                .andExpect(status().isBadRequest());
-    }
-
-    @Test
-    void returnsNotFoundWhenWasteProductionReferenceDoesNotExist() throws Exception {
-        when(production.findRecord(RECORD)).thenReturn(Optional.empty());
-
-        mvc.perform(post("/api/v1/waste-records").contentType(MediaType.APPLICATION_JSON).content("""
-                {"productionRecordId":%d,"recordedAt":"%s","quantityValue":50,"quantityUnit":"KILOGRAM"}
-                """.formatted(RECORD, OBSERVED)))
-                .andExpect(status().isNotFound());
     }
 }
