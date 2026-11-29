@@ -16,22 +16,22 @@ import jakarta.validation.constraints.PositiveOrZero;
 
 public record RecordMaintenanceResource(
         @NotNull
-        Long machineId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long machineId,
         @NotNull
         MaintenanceType type,
         @NotNull
-        Instant performedAt,
+        @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant performedAt,
         @NotBlank
-        String description,
+        @io.swagger.v3.oas.annotations.media.Schema(example="Preventive inspection") String description,
         @NotNull
-        Long responsiblePrincipalId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long responsiblePrincipalId,
         @NotBlank
-        String responsibleDisplayName,
-        Long anomalyId,
-        String failure,
-        String cause,
-        String actionTaken,
+        @io.swagger.v3.oas.annotations.media.Schema(example="Ana Perez") String responsibleDisplayName,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long anomalyId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="Excessive vibration") String failure,
+        @io.swagger.v3.oas.annotations.media.Schema(example="Bearing wear") String cause,
+        @io.swagger.v3.oas.annotations.media.Schema(example="Replace the bearing") String actionTaken,
         @PositiveOrZero
-        Integer downtimeMinutes
+        @io.swagger.v3.oas.annotations.media.Schema(example="30") Integer downtimeMinutes
 ) {
 }

@@ -15,14 +15,14 @@ import jakarta.validation.constraints.NotNull;
 
 public record RegisterMachineResource(
         @NotBlank
-        String code,
+        @io.swagger.v3.oas.annotations.media.Schema(example="MCH-001") String code,
         @NotBlank
-        String name,
+        @io.swagger.v3.oas.annotations.media.Schema(example="Rice husker") String name,
         @NotBlank
-        String model,
+        @io.swagger.v3.oas.annotations.media.Schema(example="H-200") String model,
         @NotNull
         MachineStatus status,
         @NotNull
-        Instant statusChangedAt
+        @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant statusChangedAt
 ) {
 }

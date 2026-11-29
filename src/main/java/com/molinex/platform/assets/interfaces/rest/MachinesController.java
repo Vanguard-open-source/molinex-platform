@@ -45,10 +45,18 @@ import com.molinex.platform.assets.interfaces.rest.transform.RegisterMachineComm
 @RequestMapping(value = "/api/v1/machines", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "Machine")
 @RequiredArgsConstructor
+@io.swagger.v3.oas.annotations.responses.ApiResponses({
+    @ApiResponse(responseCode = "400", description = "Invalid JSON, fields, identifiers or query parameters",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class))),
+    @ApiResponse(responseCode = "500", description = "The operation could not be confirmed",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+})
 public class MachinesController {
     private final MachineCommandService commands;
 
     @PostMapping("")
+    @ApiResponse(responseCode = "409", description = "Conflicting stored data or duplicate machine code",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @Operation(summary = "RegisterMachine")
     @ApiResponse(responseCode = "201", description = "Resource persisted",
             content = @Content(schema = @Schema(implementation = MachineResource.class)))
@@ -73,6 +81,8 @@ public class MachinesController {
     }
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @Operation(summary = "Find Machine by identifier")
     @ApiResponse(responseCode = "200", description = "Resource found",
             content = @Content(schema = @Schema(implementation = MachineResource.class)))
@@ -86,6 +96,9 @@ public class MachinesController {
     }
 
     @GetMapping("/{id}/status")
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+    @ApiResponse(responseCode = "200", description = "Machine state and availability of its last update", content = @Content(schema = @Schema(implementation = MachineStatusResource.class)))
     @Operation(summary = "Machine state and last update, with pending flag for legacy data")
     public ResponseEntity<?> status(
             @PathVariable

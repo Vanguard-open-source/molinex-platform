@@ -46,10 +46,20 @@ import com.molinex.platform.assets.interfaces.rest.transform.RecordPreventiveMai
 @RequestMapping(value = "/api/v1/maintenance-records", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "MaintenanceRecord")
 @RequiredArgsConstructor
+@io.swagger.v3.oas.annotations.responses.ApiResponses({
+    @ApiResponse(responseCode = "400", description = "Invalid JSON, fields, identifiers or query parameters",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class))),
+    @ApiResponse(responseCode = "500", description = "The operation could not be confirmed",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+})
 public class MaintenanceRecordsController {
     private final MaintenanceRecordCommandService commands;
 
     @PostMapping
+    @ApiResponse(responseCode = "409", description = "Conflicting stored data or duplicate machine code",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @Operation(summary = "Record preventive or corrective maintenance")
     @ApiResponse(responseCode = "201", description = "Intervention persisted",
             content = @Content(schema = @Schema(implementation = MaintenanceRecordResource.class)))
@@ -73,6 +83,8 @@ public class MaintenanceRecordsController {
     private final MaintenanceRecordQueryService queries;
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @Operation(summary = "Find MaintenanceRecord by identifier")
     @ApiResponse(responseCode = "200", description = "Resource found",
             content = @Content(schema = @Schema(implementation = MaintenanceRecordResource.class)))
@@ -86,6 +98,8 @@ public class MaintenanceRecordsController {
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @Operation(summary = "Maintenance history, optionally for an existing machine")
     @ApiResponse(responseCode = "200", description = "Matching interventions", content = @Content(
             array = @ArraySchema(schema = @Schema(implementation = MaintenanceRecordResource.class))))
@@ -101,6 +115,8 @@ public class MaintenanceRecordsController {
     }
 
     @GetMapping("/by-machine/{machineId}")
+    @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
+        content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
     @Operation(summary = "Maintenance history of one existing machine")
     @ApiResponse(responseCode = "200", description = "Matching interventions", content = @Content(
             array = @ArraySchema(schema = @Schema(implementation = MaintenanceRecordResource.class))))

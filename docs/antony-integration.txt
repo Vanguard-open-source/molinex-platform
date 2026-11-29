@@ -1,0 +1,80 @@
+Integracion de Antony en Molinex
+
+Destino: Vanguard-open-source/molinex-platform, rama develop.
+Autor: saavedraantony-max <saavedraantony2006@gmail.com>.
+Referencia: backend Java/Spring Boot del ZIP corregido del 28 de noviembre de 2026.
+Alcance: assets, intelligence, perfil demo y herramientas locales de Antony.
+
+Decision de integracion
+El usuario solicito trabajar directamente en develop y conservar solo el alcance
+de Antony. Tambien eligio documentar las dependencias de otros integrantes.
+No se crean ramas feature, release o hotfix para esta entrega. Esta decision
+es una excepcion al GitFlow completo exigido por el manual academico.
+Los commits corresponden a cambios reales; no se generan commits vacios.
+
+Convenciones del flujo completo para el equipo
+main: versiones publicadas y estables.
+develop: integracion de funcionalidades verificadas.
+feature/<descripcion-kebab-case>: sale de develop y vuelve a develop.
+Ejemplos del alcance: feature/asset-maintenance-alignment y
+feature/operational-intelligence-demo-validation.
+release/<MAJOR.MINOR.PATCH>: sale de develop; al terminar integra main y develop.
+hotfix/<MAJOR.MINOR.PATCH>: sale de main; al terminar integra main y develop.
+Las releases se etiquetan vMAJOR.MINOR.PATCH: MAJOR para incompatibilidades,
+MINOR para funcionalidades compatibles y PATCH para correcciones compatibles.
+No se crea una release ni se cambia la version del proyecto en esta entrega.
+Conventional Commits: tipo(alcance): descripcion imperativa en ingles.
+Tipos utilizados: fix, feat, docs y test; los cambios incompatibles se marcan
+con ! y/o un pie BREAKING CHANGE cuando realmente existan.
+
+Integrado sin incorporar el trabajo de otros integrantes
+Validaciones, identidad y contratos HTTP de maquinas y mantenimiento.
+Pruebas de limites de almacenamiento, referencias ausentes, historial y errores.
+Dominio de lecturas, mediciones, criterios inclusivos, anomalias y alertas.
+Modelo de recomendaciones y pruebas de transiciones de estado.
+Puerto y adaptador HTTP opcional para notificaciones, con pruebas de transporte.
+Perfil demo explicito con criterio ilustrativo y configuracion externa.
+Herramienta local de recepcion autenticada fuera de src de produccion.
+
+Dependencias pendientes y limites verificables
+Shared / Brayan: CurrentMillProvider, MillDirectory, MillScope,
+MillScopedPersistenceEntity y el soporte tenant de persistencia. No se sustituye
+por un millId enviado por el cliente ni por un valor global predeterminado.
+Shared: PublishedMetricEvent para MaintenanceMetricsEventHandler e
+IntelligenceMetricsEventHandler, y consolidacion de los contratos REST/i18n.
+IAM / Brayan: filtros JWT, membresia actual del molino y autorizacion de roles;
+el pom actual incluye crypto, pero no los modulos de seguridad de los endpoints
+de la referencia. Los endpoints existentes no acreditan pruebas de 401/403.
+Commercial / responsables: CommercialContextFacade y autorizacion de features
+de suscripcion para AssetSubscriptionAccess e IntelligenceSubscriptionAccess.
+
+Se posponen los adaptadores JPA de intelligence, entidades tenant de assets,
+ACL de suscripciones, servicios/politicas Spring de intelligence, controladores
+REST de intelligence y handlers de metricas/notificaciones dependientes de esos
+contratos. No se registran beans incompletos ni se eliminan controles de la
+referencia para activar endpoints sin su seguridad.
+El adaptador HTTP esta disponible, pero no existe todavia la cadena automatica
+en produccion lectura -> evento -> politica -> anomalia -> alerta -> envio.
+Las pruebas de dominio y transporte no equivalen a esa prueba de extremo a extremo.
+El fallo del receptor se comprueba en el adaptador. La conservacion de una alerta
+persistida tras ese fallo queda pendiente de integrar su repositorio y handler.
+Tampoco se acreditan roles, aislamiento entre molinos, referencias de responsables
+o anomalias de otro molino, ni proyecciones para reportes.
+Los mensajes de validacion de assets permanecen legibles en ingles hasta la
+consolidacion i18n de Shared; no se exponen claves de traduccion sin resolver.
+
+Pendiente despues de los contratos del equipo
+1. Comparar otra vez la referencia; integrar solo los archivos pendientes de Antony.
+2. Conectar persistencia tenant, ACL, servicios, politicas y controladores.
+3. Probar referencias y roles con molino propio/ajeno y suscripciones reales de prueba.
+4. Probar lectura normal/anomala, idempotencia, alerta persistida, fallo HTTP y
+   reporte coherente; documentar que no hay reintentos durables de notificacion.
+5. Ejecutar la suite integrada completa y preparar release solo cuando corresponda.
+
+Referencias del manual
+https://www.conventionalcommits.org/en/v1.0.0/
+https://about.gitlab.com/blog/what-is-gitflow/
+https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow
+https://danielkummer.github.io/git-flow-cheatsheet/index.html
+https://nvie.com/posts/a-successful-git-branching-model/
+https://semver.org/spec/v2.0.0.html
