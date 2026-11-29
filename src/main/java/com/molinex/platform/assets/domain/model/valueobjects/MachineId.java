@@ -13,6 +13,6 @@ public record MachineId(
         Long value
 ) {
     public MachineId {
-        if (value == null || value <= 0) throw new IllegalArgumentException("MachineId must be valid");
+        if (value == null || value <= 0) throw new IllegalArgumentException("validation.machine-id.positive");
     }
 }

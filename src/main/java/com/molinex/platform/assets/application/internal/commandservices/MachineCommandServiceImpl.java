@@ -31,18 +31,18 @@ public class MachineCommandServiceImpl implements MachineCommandService {
     public Result<Machine, ApplicationError> handle(RegisterMachineCommand command) {
         try {
             if (command.statusChangedAt() == null)
-                return Result.failure(ApplicationError.validationError("statusChangedAt", "Required for new machines"));
+                return Result.failure(ApplicationError.validationError("statusChangedAt", "validation.machine.status-changed-at.required"));
             if (repository.existsByCode(new MachineCode(command.code())))
-                return Result.failure(ApplicationError.conflict("Machine", "Machine code already exists"));
+                return Result.failure(ApplicationError.conflict("Machine", "error.machine-code-conflict.message"));
             var aggregate = new Machine(null, new MachineCode(command.code()), new MachineName(command.name()),
                     new MachineModel(command.model()), command.status(), command.statusChangedAt());
             return Result.success(repository.save(aggregate));
         } catch (IllegalArgumentException ex) {
             return Result.failure(ApplicationError.validationError("Machine", ex.getMessage()));
         } catch (DataIntegrityViolationException ex) {
-            return Result.failure(ApplicationError.conflict("Machine", "Conflicting stored data"));
+            return Result.failure(ApplicationError.conflict("Machine", "error.persistence-conflict.message"));
         } catch (RuntimeException ex) {
-            return Result.failure(ApplicationError.unexpected("Machine", "The operation could not be confirmed"));
+            return Result.failure(ApplicationError.unexpected("Machine", "error.operation-unconfirmed.message"));
         }
     }
 }
