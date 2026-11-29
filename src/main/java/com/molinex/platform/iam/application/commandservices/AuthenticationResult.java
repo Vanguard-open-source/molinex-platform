@@ -4,6 +4,7 @@ public record AuthenticationResult(
         Integer id,
         String email,
         String role,
-        String token
+        String token,
+        Long millId
 ) {
 }

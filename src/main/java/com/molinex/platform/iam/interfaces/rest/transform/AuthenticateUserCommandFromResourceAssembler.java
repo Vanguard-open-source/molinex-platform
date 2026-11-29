@@ -9,6 +9,6 @@ public final class AuthenticateUserCommandFromResourceAssembler {
     }
 
     public static AuthenticateUserCommand toCommandFromResource(AuthenticateUserResource r) {
-        return new AuthenticateUserCommand(r.email() == null ? r.username() : r.email(), r.password());
+        return new AuthenticateUserCommand(r.email() == null ? r.username() : r.email(), r.password(), r.millId());
     }
 }
