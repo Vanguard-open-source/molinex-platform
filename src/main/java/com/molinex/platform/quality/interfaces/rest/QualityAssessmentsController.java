@@ -21,6 +21,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -34,6 +35,12 @@ public class QualityAssessmentsController {
     private final QualityAssessmentCommandService commands;
 
     @PostMapping("")
+    @ApiResponse(responseCode = "400", description = "Invalid request fields or measurements",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Referenced production record was not found",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "The record conflicts with stored data",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @Operation(summary = "RecordQualityResults")
     @ApiResponse(responseCode = "201", description = "Resource persisted",
             content = @Content(schema = @Schema(implementation = QualityAssessmentResource.class)))
@@ -58,6 +65,8 @@ public class QualityAssessmentsController {
     }
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "404", description = "The requested record was not found",
+            content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE, schema = @Schema(implementation = ProblemDetail.class)))
     @Operation(summary = "Find QualityAssessment by identifier")
     @ApiResponse(responseCode = "200", description = "Resource found",
             content = @Content(schema = @Schema(implementation = QualityAssessmentResource.class)))
