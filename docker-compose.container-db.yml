@@ -1,13 +1,13 @@
-name: molinex-platform-local
+name: molinex-open-review
 
 services:
   mysql:
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
-      MYSQL_DATABASE: molinex-platform
+      MYSQL_DATABASE: molinex_open_review
     ports:
-      - "3307:3306"
+      - "3309:3306"
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
@@ -18,21 +18,26 @@ services:
       start_period: 20s
 
   api:
-    image: molinex-platform-backend:local
+    image: molinex-open-review:local
     build:
       context: .
       dockerfile: Dockerfile
     restart: on-failure:5
     ports:
-      - "8080:8080"
+      - "8081:8080"
     environment:
       SPRING_PROFILES_ACTIVE: dev
       DATABASE_URL: mysql
       DATABASE_PORT: 3306
-      DATABASE_NAME: molinex-platform
+      DATABASE_NAME: molinex_open_review
       DATABASE_USER: root
       DATABASE_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
       JWT_SECRET: ${JWT_SECRET:-}
+      STRIPE_ENABLED: ${STRIPE_ENABLED:-false}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      STRIPE_SUCCESS_URL: ${STRIPE_SUCCESS_URL:-}
+      STRIPE_CANCEL_URL: ${STRIPE_CANCEL_URL:-}
       PORT: 8080
     depends_on:
       mysql:
