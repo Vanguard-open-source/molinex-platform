@@ -29,10 +29,10 @@ public class Machine extends AbstractDomainAggregateRoot<Machine> {
     public Machine(MachineId id, MachineCode code, MachineName name, MachineModel model, MachineStatus status,
             Instant statusChangedAt) {
         this.id = id;
-        if (code == null) throw new IllegalArgumentException("code is required");
-        if (name == null) throw new IllegalArgumentException("name is required");
-        if (model == null) throw new IllegalArgumentException("model is required");
-        if (status == null) throw new IllegalArgumentException("status is required");
+        if (code == null) throw new IllegalArgumentException("validation.machine.code.required");
+        if (name == null) throw new IllegalArgumentException("validation.machine.name.required");
+        if (model == null) throw new IllegalArgumentException("validation.machine.model.required");
+        if (status == null) throw new IllegalArgumentException("validation.status.required");
 
         this.code = code;
         this.name = name;
@@ -42,8 +42,8 @@ public class Machine extends AbstractDomainAggregateRoot<Machine> {
     }
 
     public void assignId(MachineId id) {
-        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("Identity cannot change");
-        if (id == null) throw new IllegalArgumentException("An identifier is required"); this.id = id;
+        if (this.id != null && !this.id.equals(id)) throw new IllegalArgumentException("validation.identity.immutable");
+        if (id == null) throw new IllegalArgumentException("validation.identity.required"); this.id = id;
     }
 
     public void onCreated() {

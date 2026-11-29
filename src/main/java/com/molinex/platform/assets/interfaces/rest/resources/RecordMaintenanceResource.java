@@ -15,23 +15,23 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 
 public record RecordMaintenanceResource(
-        @NotNull
+        @NotNull(message = "{validation.not-null}")
         @io.swagger.v3.oas.annotations.media.Schema(example="1") Long machineId,
-        @NotNull
+        @NotNull(message = "{validation.not-null}")
         MaintenanceType type,
-        @NotNull
+        @NotNull(message = "{validation.not-null}")
         @io.swagger.v3.oas.annotations.media.Schema(example="2026-11-27T10:00:00Z") Instant performedAt,
-        @NotBlank
+        @NotBlank(message = "{validation.not-blank}")
         @io.swagger.v3.oas.annotations.media.Schema(example="Preventive inspection") String description,
-        @NotNull
+        @NotNull(message = "{validation.not-null}")
         @io.swagger.v3.oas.annotations.media.Schema(example="1") Long responsiblePrincipalId,
-        @NotBlank
+        @NotBlank(message = "{validation.not-blank}")
         @io.swagger.v3.oas.annotations.media.Schema(example="Ana Perez") String responsibleDisplayName,
         @io.swagger.v3.oas.annotations.media.Schema(example="1") Long anomalyId,
         @io.swagger.v3.oas.annotations.media.Schema(example="Excessive vibration") String failure,
         @io.swagger.v3.oas.annotations.media.Schema(example="Bearing wear") String cause,
         @io.swagger.v3.oas.annotations.media.Schema(example="Replace the bearing") String actionTaken,
-        @PositiveOrZero
+        @PositiveOrZero(message = "{validation.positive-or-zero}")
         @io.swagger.v3.oas.annotations.media.Schema(example="30") Integer downtimeMinutes
 ) {
 }

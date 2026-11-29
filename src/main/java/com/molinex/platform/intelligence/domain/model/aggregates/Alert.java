@@ -24,13 +24,12 @@ public class Alert extends AbstractDomainAggregateRoot<Alert> {
         if (action == null) throw new IllegalArgumentException("validation.alert.action.required");
         if (action == AlertAction.ACKNOWLEDGE) {
             if (status == AlertStatus.CLOSED) throw new IllegalStateException("validation.alert.acknowledge.closed");
-            if (status == AlertStatus.ACKNOWLEDGED) return;
             status = AlertStatus.ACKNOWLEDGED; registerDomainEvent(new com.molinex.platform.intelligence.domain.model.events.OperationalAlertStatusChanged(id.value()));
         } else {
             if (status == AlertStatus.OPEN) throw new IllegalStateException("validation.alert.close.unacknowledged");
-            if (status == AlertStatus.CLOSED) return;
             status = AlertStatus.CLOSED; registerDomainEvent(new com.molinex.platform.intelligence.domain.model.events.OperationalAlertStatusChanged(id.value()));
         }
     }
     public void onCreated() { registerDomainEvent(new OperationalAlertGenerated(id.value())); }
 }
+

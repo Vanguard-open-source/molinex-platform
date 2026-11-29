@@ -1,4 +1,7 @@
 package com.molinex.platform.assets.interfaces.rest;
+import org.springframework.security.access.prepost.PreAuthorize;
+
+import org.springframework.web.bind.annotation.RequestHeader;
 
 import com.molinex.platform.assets.application.queryservices.MaintenanceRecordQueryService;
 import com.molinex.platform.assets.domain.model.queries.GetMachineMaintenanceHistoryQuery;
@@ -46,27 +49,31 @@ import com.molinex.platform.assets.interfaces.rest.transform.RecordPreventiveMai
 @RequestMapping(value = "/api/v1/maintenance-records", produces = MediaType.APPLICATION_JSON_VALUE)
 @Tag(name = "MaintenanceRecord")
 @RequiredArgsConstructor
-@io.swagger.v3.oas.annotations.responses.ApiResponses({
-    @ApiResponse(responseCode = "400", description = "Invalid JSON, fields, identifiers or query parameters",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class))),
-    @ApiResponse(responseCode = "500", description = "The operation could not be confirmed",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
-})
+@PreAuthorize("hasAnyRole('ADMINISTRATOR', 'TECHNICIAN') and @assetSubscriptionAccess.maintenance()")
 public class MaintenanceRecordsController {
     private final MaintenanceRecordCommandService commands;
 
     @PostMapping
-    @ApiResponse(responseCode = "409", description = "Conflicting stored maintenance data",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
     @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "409", description = "Conflicting stored data or duplicate identifier",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/conflict\",\"title\":\"Conflict\",\"status\":409,\"detail\":\"Conflicting stored data or duplicate identifier\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
     @Operation(summary = "Record preventive or corrective maintenance")
     @ApiResponse(responseCode = "201", description = "Intervention persisted",
             content = @Content(schema = @Schema(implementation = MaintenanceRecordResource.class)))
     public ResponseEntity<?> create(
             @Valid
             @RequestBody
-            RecordMaintenanceResource r) {
+            RecordMaintenanceResource r,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
         if (r.type() == MaintenanceType.CORRECTIVE) return ResponseEntityAssembler.toResponseEntityFromResult(
                 commands.handle(RecordCorrectiveMaintenanceCommandFromResourceAssembler.toCommandFromResource(r)),
                 MaintenanceRecordResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.CREATED);
@@ -74,7 +81,7 @@ public class MaintenanceRecordsController {
                 r.downtimeMinutes() != null)
             return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
                     ApplicationError.validationError("type",
-                            "Preventive maintenance cannot carry corrective information"));
+                            "validation.maintenance-record.preventive-details.incompatible"));
         return ResponseEntityAssembler.toResponseEntityFromResult(
                 commands.handle(RecordPreventiveMaintenanceCommandFromResourceAssembler.toCommandFromResource(r)),
                 MaintenanceRecordResourceFromEntityAssembler::toResourceFromEntity, HttpStatus.CREATED);
@@ -83,14 +90,22 @@ public class MaintenanceRecordsController {
     private final MaintenanceRecordQueryService queries;
 
     @GetMapping("/{id}")
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
     @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
     @Operation(summary = "Find MaintenanceRecord by identifier")
     @ApiResponse(responseCode = "200", description = "Resource found",
             content = @Content(schema = @Schema(implementation = MaintenanceRecordResource.class)))
     public ResponseEntity<?> getById(
             @PathVariable
-            Long id) {
+            Long id,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
         var result = queries.handle(new GetMaintenanceRecordByIdQuery(id));
         if (result.isEmpty()) return ProblemDetailFromApplicationErrorAssembler.toResponseFromApplicationError(
                 ApplicationError.notFound("MaintenanceRecord", id.toString()));
@@ -98,14 +113,22 @@ public class MaintenanceRecordsController {
     }
 
     @GetMapping
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
     @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
     @Operation(summary = "Maintenance history, optionally for an existing machine")
     @ApiResponse(responseCode = "200", description = "Matching interventions", content = @Content(
             array = @ArraySchema(schema = @Schema(implementation = MaintenanceRecordResource.class))))
     public ResponseEntity<?> getAll(
             @RequestParam(required = false)
-            Long machineId) {
+            Long machineId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
         if (machineId != null) return ResponseEntityAssembler.toResponseEntityFromResult(
                 queries.handle(new GetMachineMaintenanceHistoryQuery(machineId)),
                 values -> values.stream().map(MaintenanceRecordResourceFromEntityAssembler::toResourceFromEntity)
@@ -115,14 +138,22 @@ public class MaintenanceRecordsController {
     }
 
     @GetMapping("/by-machine/{machineId}")
+    @ApiResponse(responseCode = "400", description = "Invalid fields, JSON, identifiers or query parameters",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/validation-error\",\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid fields, JSON, identifiers or query parameters\"}")))
     @ApiResponse(responseCode = "404", description = "Referenced resource does not exist",
-        content = @Content(mediaType = "application/json", schema = @Schema(implementation = org.springframework.http.ProblemDetail.class)))
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/not-found\",\"title\":\"Not Found\",\"status\":404,\"detail\":\"Referenced resource does not exist\"}")))
+    @ApiResponse(responseCode = "500", description = "Unexpected server failure",
+            content = @Content(mediaType = "application/problem+json",
+                    schema = @Schema(implementation = com.molinex.platform.shared.interfaces.rest.resources.ApiProblemResource.class), examples = @io.swagger.v3.oas.annotations.media.ExampleObject(name = "response", value = "{\"type\":\"/api/v1/errors/unexpected-error\",\"title\":\"Internal Server Error\",\"status\":500,\"detail\":\"Unexpected server failure\"}")))
     @Operation(summary = "Maintenance history of one existing machine")
     @ApiResponse(responseCode = "200", description = "Matching interventions", content = @Content(
             array = @ArraySchema(schema = @Schema(implementation = MaintenanceRecordResource.class))))
     public ResponseEntity<?> byMachine(
             @PathVariable
-            Long machineId) {
-        return getAll(machineId);
+            Long machineId,
+            @RequestHeader(value = "Accept-Language", required = false) String acceptLanguage) {
+        return getAll(machineId, acceptLanguage);
     }
 }

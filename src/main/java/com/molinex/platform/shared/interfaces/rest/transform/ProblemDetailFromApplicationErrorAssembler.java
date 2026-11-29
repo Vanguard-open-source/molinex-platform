@@ -22,7 +22,7 @@ public final class ProblemDetailFromApplicationErrorAssembler {
     private ProblemDetailFromApplicationErrorAssembler() {}
 
     public static ProblemDetail toProblemDetailFromApplicationError(ApplicationError error) {
-        var status = toStatus(error);
+        var status = toStatusFromErrorCode(error.code());
         var details = toLocalizedDetailsOrOriginal(error.details());
         var problem = ProblemDetail.forStatusAndDetail(status, toLocalizedMessageFromApplicationError(error, details));
         problem.setType(toProblemTypeUri(error.code()));
@@ -64,9 +64,8 @@ public final class ProblemDetailFromApplicationErrorAssembler {
         var specific = toLocalizedMessageOrNull(toSpecificMessageKeyFromErrorCode(error.code()),
                 details, toEntityNameFromErrorCode(error.code()));
         if (specific != null) return specific;
-        var familyKey = toMessageKeyFromErrorCode(error.code());
-        if (error.type() != null && familyKey.equals("error.generic.message")) return error.message();
-        var family = toLocalizedMessageOrNull(familyKey, details, toEntityNameFromErrorCode(error.code()));
+        var family = toLocalizedMessageOrNull(toMessageKeyFromErrorCode(error.code()),
+                details, toEntityNameFromErrorCode(error.code()));
         return family != null ? family : error.message();
     }
 
@@ -111,21 +110,6 @@ public final class ProblemDetailFromApplicationErrorAssembler {
         } catch (MissingResourceException ex) {
             return null;
         }
-    }
-
-    private static HttpStatusCode toStatus(ApplicationError error) {
-        var type = error.type();
-        if (type == null) {
-            return toStatusFromErrorCode(error.code());
-        }
-        return switch (type) {
-            case VALIDATION -> HttpStatus.BAD_REQUEST;
-            case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case CONFLICT -> HttpStatus.CONFLICT;
-            case UNAUTHORIZED -> HttpStatus.UNAUTHORIZED;
-            case FORBIDDEN -> HttpStatus.FORBIDDEN;
-            case INTERNAL -> HttpStatus.INTERNAL_SERVER_ERROR;
-        };
     }
 
     public static HttpStatusCode toStatusFromErrorCode(String code) {

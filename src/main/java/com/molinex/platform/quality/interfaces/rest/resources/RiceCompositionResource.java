@@ -4,9 +4,9 @@ import java.util.List;
 
 
 public record RiceCompositionResource(
-        Long batchId,
+        @io.swagger.v3.oas.annotations.media.Schema(example="1") Long batchId,
         boolean available,
-        String reason,
+        @io.swagger.v3.oas.annotations.media.Schema(example="No measurements available") String reason,
         List<QualityAssessmentResource> assessments
 ) {
 }

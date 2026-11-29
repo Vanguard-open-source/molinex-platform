@@ -14,8 +14,8 @@ public record MaintenanceDescription(
 ) {
     public MaintenanceDescription {
         if (value != null && value.length() > 2000)
-            throw new IllegalArgumentException("Maintenance description must not exceed 2000 characters");
+            throw new IllegalArgumentException("validation.maintenance-description.length");
         if (value == null || value.isBlank())
-            throw new IllegalArgumentException("Maintenance description is required");
+            throw new IllegalArgumentException("validation.maintenance-description.required");
     }
 }

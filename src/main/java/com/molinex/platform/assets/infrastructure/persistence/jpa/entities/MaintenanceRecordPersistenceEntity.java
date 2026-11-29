@@ -29,14 +29,14 @@ import com.molinex.platform.assets.infrastructure.persistence.jpa.converters.Mai
 import com.molinex.platform.assets.infrastructure.persistence.jpa.embeddables
         .CorrectiveMaintenanceDetailsPersistenceEmbeddable;
 import com.molinex.platform.assets.infrastructure.persistence.jpa.embeddables.TechnicianReferencePersistenceEmbeddable;
-import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.AuditableAbstractPersistenceEntity;
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 
 @Entity
 @Table(name = "maintenance_records")
 @Getter
 @Setter
 @NoArgsConstructor
-public class MaintenanceRecordPersistenceEntity extends AuditableAbstractPersistenceEntity {
+public class MaintenanceRecordPersistenceEntity extends MillScopedPersistenceEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -29,13 +29,12 @@ public class OperationalAnomaly extends AbstractDomainAggregateRoot<OperationalA
     }
     public void acknowledge() {
         if (status == AnomalyStatus.RESOLVED) throw new IllegalStateException("validation.operational-anomaly.acknowledge.resolved");
-        if (status == AnomalyStatus.ACKNOWLEDGED) return;
         status = AnomalyStatus.ACKNOWLEDGED; registerDomainEvent(new com.molinex.platform.intelligence.domain.model.events.OperationalAnomalyStatusChanged(id.value()));
     }
     public void resolve() {
         if (status == AnomalyStatus.DETECTED) throw new IllegalStateException("validation.operational-anomaly.resolve.unacknowledged");
-        if (status == AnomalyStatus.RESOLVED) return;
         status = AnomalyStatus.RESOLVED; registerDomainEvent(new com.molinex.platform.intelligence.domain.model.events.OperationalAnomalyStatusChanged(id.value()));
     }
     public void onCreated() { registerDomainEvent(new OperationalAnomalyDetected(id.value())); }
 }
+

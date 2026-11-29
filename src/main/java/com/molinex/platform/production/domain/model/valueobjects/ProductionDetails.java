@@ -9,19 +9,19 @@ public record ProductionDetails(
 ) {
     public ProductionDetails {
         if (processName == null || processName.isBlank() || processName.length() > 120) {
-            throw new IllegalArgumentException("Process name is required and must have at most 120 characters");
+            throw new IllegalArgumentException("validation.production-details.process-name.invalid");
         }
         if (processedWeight == null || processedWeight.value().signum() <= 0) {
-            throw new IllegalArgumentException("Processed weight must be positive");
+            throw new IllegalArgumentException("validation.production-details.weight.positive");
         }
         if (startedAt == null || status == null) {
-            throw new IllegalArgumentException("Start date and status are required");
+            throw new IllegalArgumentException("validation.production-details.start-and-status.required");
         }
         if (finishedAt != null && finishedAt.isBefore(startedAt)) {
-            throw new IllegalArgumentException("Finish date must not precede the start date");
+            throw new IllegalArgumentException("validation.production-details.period.order");
         }
         if (status == ProductionStatus.COMPLETED && finishedAt == null) {
-            throw new IllegalArgumentException("Finish date is required for completed processes");
+            throw new IllegalArgumentException("validation.production-details.finished-at.required");
         }
     }
 }

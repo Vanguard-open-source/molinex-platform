@@ -1,5 +1,6 @@
 package com.molinex.platform.production.infrastructure.persistence.jpa.entities;
 
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -15,8 +16,8 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "production_batches",
-        uniqueConstraints = @UniqueConstraint(name = "uk_production_batch_code", columnNames = "code"))
-public class ProductionBatchPersistenceEntity {
+        uniqueConstraints = @UniqueConstraint(name = "uk_production_batch_mill_code", columnNames = {"mill_id", "code"}))
+public class ProductionBatchPersistenceEntity extends MillScopedPersistenceEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -4,8 +4,6 @@ import com.molinex.platform.production.application.commandservices.ProductionRec
 import com.molinex.platform.production.domain.model.aggregates.ProductionRecord;
 import com.molinex.platform.production.domain.model.commands.RecordProductionInformationCommand;
 import com.molinex.platform.production.domain.model.commands.UpdateProductionInformationCommand;
-import com.molinex.platform.production.domain.model.events.ProductionInformationRecorded;
-import com.molinex.platform.production.domain.model.events.ProductionInformationUpdated;
 import com.molinex.platform.production.domain.model.valueobjects.ProductionBatchId;
 import com.molinex.platform.production.domain.model.valueobjects.ProductionDetails;
 import com.molinex.platform.production.domain.model.valueobjects.ProductionRecordId;
@@ -13,9 +11,8 @@ import com.molinex.platform.production.domain.repositories.ProductionBatchReposi
 import com.molinex.platform.production.domain.repositories.ProductionRecordRepository;
 import com.molinex.platform.productionqualitysharedkernel.domain.model.valueobjects.Weight;
 import com.molinex.platform.shared.application.result.ApplicationError;
-import com.molinex.platform.shared.application.result.ErrorType;
+
 import com.molinex.platform.shared.application.result.Result;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,20 +21,17 @@ public class ProductionRecordCommandServiceImpl implements ProductionRecordComma
 
     private final ProductionRecordRepository records;
     private final ProductionBatchRepository batches;
-    private final ApplicationEventPublisher events;
 
-    public ProductionRecordCommandServiceImpl(ProductionRecordRepository records, ProductionBatchRepository batches,
-                                              ApplicationEventPublisher events) {
+    public ProductionRecordCommandServiceImpl(ProductionRecordRepository records, ProductionBatchRepository batches) {
         this.records = records;
         this.batches = batches;
-        this.events = events;
     }
 
     @Override
     @Transactional
-    public Result<ProductionRecord, ApplicationError> handle(RecordProductionInformationCommand command) {
+    public Result<ProductionRecordId, ApplicationError> handle(RecordProductionInformationCommand command) {
         if (command == null) {
-            return invalid("Production command is required");
+            return invalid("validation.production-record.command.required");
         }
         ProductionRecord record;
         try {
@@ -50,19 +44,18 @@ public class ProductionRecordCommandServiceImpl implements ProductionRecordComma
         }
 
         if (batches.findById(record.batchId()).isEmpty()) {
-            return Result.failure(new ApplicationError("batch-not-found", "Production batch does not exist", ErrorType.NOT_FOUND));
+            return Result.failure(ApplicationError.notFound("ProductionBatch", String.valueOf(command.batchId())));
         }
 
         var saved = records.save(record);
-        events.publishEvent(new ProductionInformationRecorded(saved.id().value()));
-        return Result.success(saved);
+        return Result.success(saved.id());
     }
 
     @Override
     @Transactional
     public Result<ProductionRecord, ApplicationError> handle(UpdateProductionInformationCommand command) {
         if (command == null) {
-            return invalid("Update command is required");
+            return invalid("validation.production-record.update-command.required");
         }
         ProductionRecordId recordId;
         try {
@@ -72,8 +65,7 @@ public class ProductionRecordCommandServiceImpl implements ProductionRecordComma
         }
         var existing = records.findById(recordId);
         if (existing.isEmpty()) {
-            return Result.failure(new ApplicationError(
-                    "production-record-not-found", "Production record does not exist", ErrorType.NOT_FOUND));
+            return Result.failure(ApplicationError.notFound("ProductionRecord", String.valueOf(command.id())));
         }
 
         var record = existing.get();
@@ -87,11 +79,10 @@ public class ProductionRecordCommandServiceImpl implements ProductionRecordComma
         }
 
         var saved = records.save(record);
-        events.publishEvent(new ProductionInformationUpdated(saved.id().value()));
         return Result.success(saved);
     }
 
-    private Result<ProductionRecord, ApplicationError> invalid(String message) {
-        return Result.failure(new ApplicationError("invalid-production-record", message, ErrorType.VALIDATION));
+    private <T> Result<T, ApplicationError> invalid(String message) {
+        return Result.failure(ApplicationError.validationError("invalid-production-record", message));
     }
 }

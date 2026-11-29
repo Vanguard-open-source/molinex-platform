@@ -6,7 +6,6 @@ import com.molinex.platform.reporting.infrastructure.persistence.jpa.entities.Me
 import com.molinex.platform.reporting.infrastructure.persistence.jpa.repositories.MetricProjectionPersistenceRepository;
 import com.molinex.platform.reporting.infrastructure.persistence.jpa.assemblers.MetricProjectionPersistenceAssembler;
 import lombok.RequiredArgsConstructor;
-import com.molinex.platform.shared.application.tenancy.CurrentMillProvider;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -15,9 +14,7 @@ import java.time.temporal.ChronoUnit;
 @Repository @RequiredArgsConstructor @Transactional
 public class ReportingProjectionRepositoryImpl implements ReportingProjectionRepository {
     private final MetricProjectionPersistenceRepository persistence;
-    private final CurrentMillProvider currentMill;
     public void upsert(MetricProjection p) {
-        currentMill.requireMillId();
         var existing=persistence.findBySourceContextAndSourceAggregateIdAndMetricName(p.sourceContext(),p.sourceAggregateId(),p.metric().name().value());
         var timestamp = databasePrecision(p.lastEventAt());
         if (existing.isPresent()) {
@@ -47,7 +44,6 @@ public class ReportingProjectionRepositoryImpl implements ReportingProjectionRep
     }
     @Transactional(readOnly=true)
     public List<MetricProjection> findMetrics(DateRange p) {
-        currentMill.requireMillId();
         return persistence.findByMeasuredAtGreaterThanEqualAndMeasuredAtLessThanOrderByMeasuredAtAscIdAsc(p.fromInclusive(),p.toExclusive())
                 .stream().map(MetricProjectionPersistenceAssembler::toDomain).toList();
     }

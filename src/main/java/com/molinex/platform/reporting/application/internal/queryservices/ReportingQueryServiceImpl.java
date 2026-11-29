@@ -5,21 +5,16 @@ import com.molinex.platform.reporting.domain.model.readmodels.*;
 import com.molinex.platform.reporting.domain.model.valueobjects.*;
 import com.molinex.platform.reporting.domain.model.projections.MetricProjection;
 import com.molinex.platform.reporting.domain.repositories.ReportingProjectionRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
-@Service
-@Transactional(readOnly = true)
+@Service @RequiredArgsConstructor @Transactional(readOnly=true)
 public class ReportingQueryServiceImpl implements ReportingQueryService {
     private final ReportingProjectionRepository projections;
-
-    public ReportingQueryServiceImpl(ReportingProjectionRepository projections) {
-        this.projections = projections;
-    }
-
     public OperationalSummary handle(GetOperationalSummaryQuery q) {
         var period = new DateRange(q.start(),q.end());
         var groups = projections.findMetrics(period).stream().collect(Collectors.groupingBy(p -> p.metric().name().value()+":"+p.metric().unit(), TreeMap::new, Collectors.toList()));

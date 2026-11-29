@@ -26,19 +26,19 @@ import com.molinex.platform.assets.infrastructure.persistence.jpa.converters.Mac
 import com.molinex.platform.assets.infrastructure.persistence.jpa.converters.MachineModelPersistenceConverter;
 import com.molinex.platform.assets.infrastructure.persistence.jpa.converters.MachineNamePersistenceConverter;
 
-import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.AuditableAbstractPersistenceEntity;
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 
 @Entity
-@Table(name = "machines")
+@Table(name = "machines", uniqueConstraints = @jakarta.persistence.UniqueConstraint(name = "uk_machine_mill_code", columnNames = {"mill_id", "code"}))
 @Getter
 @Setter
 @NoArgsConstructor
-public class MachinePersistenceEntity extends AuditableAbstractPersistenceEntity {
+public class MachinePersistenceEntity extends MillScopedPersistenceEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @Convert(converter = MachineCodePersistenceConverter.class)
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, length = 50)
     private MachineCode code;
     @Convert(converter = MachineNamePersistenceConverter.class)
     @Column(nullable = false, length = 120)

@@ -7,3 +7,4 @@ public record EvaluationRule(EvaluationCriterion criterion, AlertPriority priori
             throw new IllegalArgumentException("validation.evaluation-rule.recommendation.required");
     }
 }
+

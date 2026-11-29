@@ -7,7 +7,7 @@ import com.molinex.platform.production.domain.model.valueobjects.ProductionBatch
 import com.molinex.platform.production.domain.model.valueobjects.RawMaterialReceptionId;
 import com.molinex.platform.production.domain.repositories.ProductionBatchRepository;
 import com.molinex.platform.production.domain.repositories.RawMaterialReceptionRepository;
-import com.molinex.platform.shared.application.result.ErrorType;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -27,7 +27,16 @@ class BatchScenarioTests {
 
     private final RawMaterialReceptionRepository receptions = mock(RawMaterialReceptionRepository.class);
     private final ProductionBatchRepository batches = mock(ProductionBatchRepository.class);
-    private final ProductionCommandServiceImpl service = new ProductionCommandServiceImpl(receptions, batches);
+    private final org.springframework.transaction.support.TransactionTemplate transactions = mock(org.springframework.transaction.support.TransactionTemplate.class);
+    private final ProductionCommandServiceImpl service = new ProductionCommandServiceImpl(receptions, batches, transactions);
+
+    @org.junit.jupiter.api.BeforeEach
+    void executeTransactionCallback() {
+        when(transactions.execute(any())).thenAnswer(invocation -> {
+            org.springframework.transaction.support.TransactionCallback<?> callback = invocation.getArgument(0);
+            return callback.doInTransaction(mock(org.springframework.transaction.TransactionStatus.class));
+        });
+    }
 
     @Test
     void registersBatchAndReturnsItsAssignedId() {
@@ -54,25 +63,27 @@ class BatchScenarioTests {
         when(receptions.existsById(RECEPTION)).thenReturn(true);
         when(batches.existsByCode(new BatchCode(CODE))).thenReturn(true);
 
-        assertEquals(ErrorType.CONFLICT, service.handle(validCommand()).error().type());
+        assertEquals("PRODUCTIONBATCH_CONFLICT", service.handle(validCommand()).error().code());
         verify(batches, never()).save(any());
     }
 
     @Test
     void rejectsUnknownReceptionWithoutSaving() {
-        assertEquals(ErrorType.NOT_FOUND, service.handle(validCommand()).error().type());
+        assertEquals("RAWMATERIALRECEPTION_NOT_FOUND", service.handle(validCommand()).error().code());
         verifyNoInteractions(batches);
     }
 
     @ParameterizedTest
     @MethodSource("incompleteCommands")
     void rejectsMissingFieldsBeforeAccessingRepositories(RegisterProductionBatchCommand command) {
-        assertEquals(ErrorType.VALIDATION, service.handle(command).error().type());
+        assertEquals("VALIDATION_ERROR", service.handle(command).error().code());
         verifyNoInteractions(receptions, batches);
     }
 
     private static Stream<RegisterProductionBatchCommand> incompleteCommands() {
         return Stream.of(
+                null,
+                new RegisterProductionBatchCommand("A".repeat(51), RECEPTION.value(), DATE),
                 new RegisterProductionBatchCommand(null, RECEPTION.value(), DATE),
                 new RegisterProductionBatchCommand(CODE, null, DATE),
                 new RegisterProductionBatchCommand(CODE, RECEPTION.value(), null));
@@ -80,5 +91,13 @@ class BatchScenarioTests {
 
     private static RegisterProductionBatchCommand validCommand() {
         return new RegisterProductionBatchCommand(CODE, RECEPTION.value(), DATE);
+    }
+
+    @Test
+    void databaseConflictReturnsFailureAfterTheTransaction() {
+        when(receptions.existsById(RECEPTION)).thenReturn(true);
+        when(batches.save(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate"));
+        var result = service.handle(validCommand());
+        assertEquals("PRODUCTIONBATCH_CONFLICT", result.error().code());
     }
 }

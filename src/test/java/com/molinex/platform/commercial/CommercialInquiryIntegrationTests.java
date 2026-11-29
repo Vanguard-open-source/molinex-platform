@@ -15,13 +15,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {
+"spring.profiles.active=audit",
+
+        "JWT_SECRET=" + com.molinex.platform.shared.SecurityTestRequests.TEST_SECRET,
         "spring.datasource.url=${MOLINEX_COMMERCIAL_TEST_URL:jdbc:h2:mem:molinex-commercial;MODE=MySQL;DB_CLOSE_DELAY=-1}",
         "spring.datasource.username=${MOLINEX_TEST_DB_USER:sa}",
         "spring.datasource.password=${MOLINEX_TEST_DB_PASSWORD:}",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.open-in-view=false"
 })
-class CommercialInquiryIntegrationTests {
+class CommercialInquiryIntegrationTests extends com.molinex.platform.shared.MillScopedIntegrationTest {
 
     private static final String INQUIRIES = "/api/v1/commercial-inquiries";
     private static final String INQUIRY = """
@@ -36,7 +39,7 @@ class CommercialInquiryIntegrationTests {
 
     @BeforeEach
     void setUp(@Autowired WebApplicationContext context) {
-        mvc = MockMvcBuilders.webAppContextSetup(context).build();
+        mvc = com.molinex.platform.shared.SecurityTestRequests.authenticated(context);
     }
 
     @Test

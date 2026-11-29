@@ -4,7 +4,7 @@ import com.molinex.platform.quality.domain.model.valueobjects.Percentage;
 import com.molinex.platform.quality.domain.model.valueobjects.QualityIndicator;
 import com.molinex.platform.quality.domain.model.valueobjects.QualityMeasurement;
 import com.molinex.platform.quality.domain.model.valueobjects.QualityRange;
-import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.AuditableAbstractPersistenceEntity;
+import com.molinex.platform.shared.infrastructure.persistence.jpa.entities.MillScopedPersistenceEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,7 +21,7 @@ import java.math.BigDecimal;
 @Getter
 @Setter
 @NoArgsConstructor
-public class QualityMeasurementPersistenceEntity extends AuditableAbstractPersistenceEntity {
+public class QualityMeasurementPersistenceEntity extends MillScopedPersistenceEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;

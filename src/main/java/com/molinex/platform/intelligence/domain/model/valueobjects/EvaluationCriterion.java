@@ -8,3 +8,4 @@ public record EvaluationCriterion(MeasurementValue minimum, MeasurementValue max
         return value.value().compareTo(minimum.value()) < 0 || value.value().compareTo(maximum.value()) > 0;
     }
 }
+

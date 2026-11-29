@@ -4,9 +4,12 @@ import com.molinex.platform.production.domain.model.aggregates.RawMaterialRecept
 import com.molinex.platform.production.domain.model.valueobjects.RawMaterialReceptionId;
 import com.molinex.platform.production.domain.repositories.RawMaterialReceptionRepository;
 import com.molinex.platform.production.infrastructure.persistence.jpa.assemblers.RawMaterialReceptionPersistenceAssembler;
+import com.molinex.platform.production.infrastructure.persistence.jpa.entities.RawMaterialReceptionPersistenceEntity;
 import com.molinex.platform.production.infrastructure.persistence.jpa.repositories.RawMaterialReceptionPersistenceRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+import com.molinex.platform.shared.infrastructure.events.DomainEventPublisher;
 
 import java.util.List;
 import java.util.Optional;
@@ -14,9 +17,11 @@ import java.util.Optional;
 @Repository
 public class RawMaterialReceptionRepositoryImpl implements RawMaterialReceptionRepository {
 
+    private final DomainEventPublisher events;
     private final RawMaterialReceptionPersistenceRepository persistence;
 
-    public RawMaterialReceptionRepositoryImpl(RawMaterialReceptionPersistenceRepository persistence) {
+    public RawMaterialReceptionRepositoryImpl(RawMaterialReceptionPersistenceRepository persistence, DomainEventPublisher events) {
+        this.events = events;
         this.persistence = persistence;
     }
 
@@ -26,9 +31,17 @@ public class RawMaterialReceptionRepositoryImpl implements RawMaterialReceptionR
     }
 
     @Override
+    @Transactional
     public RawMaterialReception save(RawMaterialReception reception) {
-        var saved = persistence.saveAndFlush(RawMaterialReceptionPersistenceAssembler.toEntity(reception));
-        return RawMaterialReceptionPersistenceAssembler.toDomain(saved);
+        boolean isNew = reception.getId() == null;
+        var entity = isNew ? new RawMaterialReceptionPersistenceEntity()
+                : persistence.findById(reception.getId().value()).orElseThrow();
+        RawMaterialReceptionPersistenceAssembler.copy(reception, entity);
+        var saved = persistence.saveAndFlush(entity);
+        reception.assignId(new RawMaterialReceptionId(saved.getId()));
+        if (isNew) reception.onCreated();
+        events.publishAndClearEvents(reception);
+        return reception;
     }
 
     @Override

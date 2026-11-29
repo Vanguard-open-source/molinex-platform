@@ -12,7 +12,7 @@ public final class WasteRecordPersistenceAssembler {
     public static WasteRecord toDomainFromPersistence(WasteRecordPersistenceEntity entity) {
         return new WasteRecord(entity.getId() == null ? null : new WasteRecordId(entity.getId()),
                 entity.getProductionRecordId(), entity.getQuantity() == null ? null : entity.getQuantity().toDomain(),
-                entity.getBaseWeight() == null ? null : entity.getBaseWeight().toDomain(),
+                entity.getBaseWeight() == null ? null : entity.getBaseWeight().toDomain(), entity.getPercentage(),
                 entity.getRecordedAt());
     }
 

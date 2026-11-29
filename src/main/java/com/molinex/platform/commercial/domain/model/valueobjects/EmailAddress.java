@@ -14,6 +14,6 @@ public record EmailAddress(
 ) {
     public EmailAddress {
         if (value == null || value.length() > 254 || !value.matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"))
-            throw new IllegalArgumentException("EmailAddress must be valid");
+            throw new IllegalArgumentException("validation.email-address.invalid");
     }
 }
