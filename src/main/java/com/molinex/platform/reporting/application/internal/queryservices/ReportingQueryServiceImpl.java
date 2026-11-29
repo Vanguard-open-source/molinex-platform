@@ -5,10 +5,14 @@ import com.molinex.platform.reporting.domain.model.readmodels.*;
 import com.molinex.platform.reporting.domain.model.valueobjects.*;
 import com.molinex.platform.reporting.domain.model.projections.MetricProjection;
 import com.molinex.platform.reporting.domain.repositories.ReportingProjectionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.math.*;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Service
+@Transactional(readOnly = true)
 public class ReportingQueryServiceImpl implements ReportingQueryService {
     private final ReportingProjectionRepository projections;
 
